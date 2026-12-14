@@ -27,6 +27,21 @@
     musicBus.gain.value = settings.music * 0.35;
     sfxBus.gain.value = settings.sfx * 0.6;
   }
+  // Try to start sound. Browsers often wait for the first tap before they allow it.
+  function unlock() {
+    if (!ensure()) return Promise.resolve(false);
+    try {
+      const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+      src.buffer = b; src.connect(ctx.destination); src.start(0);
+    } catch (e) { /* ignore */ }
+    if (ctx.state === "running") return Promise.resolve(true);
+    // without a tap, some browsers leave resume() waiting forever, so stop waiting after a moment
+    return Promise.race([
+      Promise.resolve(ctx.resume()).catch(() => {}),
+      new Promise((r) => setTimeout(r, 350)),
+    ]).then(() => ctx.state === "running");
+  }
+  function running() { return !!ctx && ctx.state === "running"; }
   function set(s) {
     Object.assign(settings, s);
     if (settings.on) { ensure(); if (ctx && ctx.state === "suspended") ctx.resume(); }
@@ -202,5 +217,5 @@
     if (settings.on) startMusic(name);
   }
 
-  root.SWC_AUDIO = { set, play, voice, setScene, duck, settings };
+  root.SWC_AUDIO = { set, play, voice, setScene, duck, settings, unlock, running };
 })(typeof window !== "undefined" ? window : globalThis);

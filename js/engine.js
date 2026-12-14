@@ -55,7 +55,7 @@
   }
 
   function newGame(now) {
-    return { v: 1, introSeen: false, sound: { on: false, music: 0.5, sfx: 0.8 }, collection: {}, pet: newPet(now), lastTick: now, gone: null, raised: 0 };
+    return { v: 1, introSeen: false, sound: { on: true, music: 0.5, sfx: 0.8 }, soundChosen: false, collection: {}, pet: newPet(now), lastTick: now, gone: null, raised: 0 };
   }
 
   function load(json, now) {
@@ -64,6 +64,8 @@
     if (!s || s.v !== 1 || !s.pet) return newGame(now);
     const base = newGame(now);
     s.sound = Object.assign(base.sound, s.sound || {});
+    // sound is on unless the player has switched it off themselves
+    if (!s.soundChosen) s.sound.on = true;
     s.collection = s.collection || {};
     s.pet = Object.assign(newPet(s.pet.eggStart || now), s.pet);
     if (!s.lastTick) s.lastTick = now;

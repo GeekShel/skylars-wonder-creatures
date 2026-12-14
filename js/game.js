@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "1.1.1";
+  const VERSION = "1.2.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -571,7 +571,7 @@
   $("pet").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pet").click(); } });
 
   $("btnSound").addEventListener("click", () => {
-    state.sound.on = !state.sound.on; A.set(state.sound); save(); render();
+    state.sound.on = !state.sound.on; state.soundChosen = true; A.set(state.sound); save(); render();
     if (state.sound.on) { A.play("sparkle"); toast("Sound on"); } else toast("Sound off");
   });
   $("btnBook").addEventListener("click", openBook);
@@ -635,7 +635,7 @@
       <div class="set-row"><span>Test tools (skip time, hatch now)</span><button id="sTest" class="btn">${DEBUG ? "On" : "Off"}</button></div>
       <p style="font-size:.85rem;color:#8a6a5a">Skylar's Wonder Creatures is free, with no ads. Your game is saved on this device only. All creatures, pictures, music and sounds are original.</p>
       <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`);
-    document.getElementById("sOn").addEventListener("click", (e) => { s.on = !s.on; A.set(s); save(); e.target.textContent = s.on ? "On 🔊" : "Off 🔇"; if (s.on) A.play("sparkle"); render(); });
+    document.getElementById("sOn").addEventListener("click", (e) => { s.on = !s.on; state.soundChosen = true; A.set(s); save(); e.target.textContent = s.on ? "On 🔊" : "Off 🔇"; if (s.on) A.play("sparkle"); render(); });
     document.getElementById("sMusic").addEventListener("input", (e) => { s.music = +e.target.value; A.set(s); save(); });
     document.getElementById("sSfx").addEventListener("input", (e) => { s.sfx = +e.target.value; A.set(s); save(); A.play("pop"); });
     document.getElementById("sTest").addEventListener("click", (e) => {
@@ -796,17 +796,54 @@
   // Start
   $("credit").textContent = `Created by ShelGeek · Version ${VERSION}`;
   buildMeters();
-  A.set(state.sound);
   const awayGap = now() - (state.lastTick || now());
   const startEvents = G.tick(state, now());
   save();
   render();
   idleLine();
-  if (!state.introSeen) intro();
-  if (awayGap > 10 * G.MIN) awaySummary(startEvents, awayGap);
-  handleEvents(startEvents);
-  // browsers only allow sound after a tap, so sound starts off
-  if (state.sound.on) document.addEventListener("pointerdown", function once() { A.set(state.sound); document.removeEventListener("pointerdown", once); });
+
+  // Music starts as soon as the browser allows it. Most browsers wait for a
+  // first tap, so a "Tap to start" screen catches that tap.
+  function startGame() {
+    A.set(state.sound);
+    if (!state.introSeen) intro();
+    if (awayGap > 10 * G.MIN) awaySummary(startEvents, awayGap);
+    handleEvents(startEvents);
+  }
+  function showStartScreen() {
+    const el = document.createElement("div");
+    el.id = "startScreen"; el.className = "start-screen";
+    el.innerHTML = `<div class="start-box"><div class="start-egg">${P.eggSVG(false)}</div>
+      <h2>Skylar's Wonder Creatures</h2>
+      <button id="startBtn" class="btn primary start-btn">Tap to start</button>
+      <p class="start-note">${state.sound.on ? "Music on 🔊" : "Sound is off 🔇 (turn it on with the speaker button)"}</p></div>`;
+    document.body.appendChild(el);
+    let gone = false;
+    const go = () => {
+      if (gone) return; gone = true;
+      if (state.sound.on) A.unlock().then(() => A.set(state.sound));
+      el.classList.add("leaving");
+      setTimeout(() => el.remove(), 450);
+      startGame();
+    };
+    el.addEventListener("pointerdown", go);
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go(); });
+    setTimeout(() => { const b = document.getElementById("startBtn"); if (b) b.focus(); }, 50);
+  }
+  if (!state.sound.on) startGame();
+  else A.unlock().then((ok) => { if (ok) startGame(); else showStartScreen(); });
+  // safety net: if sound is still locked, start it on the first tap anywhere
+  document.addEventListener("pointerdown", function once() {
+    if (!state.sound.on) return;
+    A.unlock().then(() => A.set(state.sound));
+    document.removeEventListener("pointerdown", once);
+  });
+
+  // Offline play and installing as an app
+  if ("serviceWorker" in navigator && location.protocol === "https:" && /github\.io$/.test(location.hostname)) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
 
   setInterval(() => {
     const evs = G.tick(state, now());

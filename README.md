@@ -11,7 +11,13 @@ A free, cute virtual-pet game that runs in the browser. You are Skylar, a young 
 All names, art, music and sounds are original to this game.
 
 ## Play
-Open `index.html` in a browser, or visit the GitHub Pages site once it is turned on.
+Play at https://geekshel.github.io/skylars-wonder-creatures/
+
+## Install as an app
+- Android (Chrome): open the game, tap the ⋮ menu, then **Install app** (or **Add to Home screen**, then **Install**).
+- iPhone (Safari): tap Share, then **Add to Home Screen**.
+- Computer (Chrome or Edge): click the install icon in the address bar.
+It then opens full screen and works offline.
 
 ## Testing
 - `node tests/engine.test.js` runs the game-rules tests.
