@@ -9,7 +9,7 @@ html, body { margin: 0; height: 100%; background: linear-gradient(#FFF6E8, #FDEB
   font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .hidden { display: none !important; }
-#app { max-width: 480px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; min-height: 100%; }
+#app { max-width: 480px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; zoom: var(--z, 1); }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .top h1 { font-size: 1.05rem; margin: 4px 0; letter-spacing: .2px; }
@@ -120,7 +120,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Overlays ---------- */
 .overlay { position: fixed; inset: 0; background: rgba(58,42,42,.45); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
-.overlay-box { background: var(--cream); border-radius: 22px; width: 100%; max-width: 460px; max-height: 92vh; overflow: auto; padding: 16px; box-shadow: 0 10px 30px #0003; }
+.overlay-box { background: var(--cream); border-radius: 22px; width: 100%; max-width: calc(460px * var(--z, 1)); max-height: 92vh; overflow: auto; padding: calc(16px * var(--z, 1)); box-shadow: 0 10px 30px #0003; }
 .overlay-box h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .overlay-box p { margin: 6px 0; line-height: 1.4; }
 .btn { border: none; border-radius: 14px; padding: 10px 16px; background: #fff; box-shadow: 0 3px 0 #e9d6c2; font-weight: 700; }
@@ -128,7 +128,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.danger { background: #e86a6a; color: #fff; box-shadow: 0 3px 0 #b44; }
 .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
 .intro-art { width: 100%; border-radius: 16px; display: block; }
-.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: .9rem; z-index: 60; max-width: 90vw; text-align: center; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: calc(.9rem * var(--z, 1)); z-index: 60; max-width: 90vw; text-align: center; }
 
 /* Keeper's book */
 .book-count { font-weight: 800; }
@@ -205,7 +205,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* choice menu */
 .choice-back { position: fixed; inset: 0; background: rgba(58,42,42,.25); z-index: 40; }
-.choices { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100% - 20px)); background: var(--cream); border-radius: 22px; padding: 10px 12px 12px; z-index: 41; box-shadow: 0 10px 30px #0003; animation: sheetUp .22s ease-out; }
+.choices { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(460px * var(--z, 1)), calc(100% - 20px)); background: var(--cream); border-radius: 22px; padding: calc(10px * var(--z, 1)) calc(12px * var(--z, 1)); z-index: 41; box-shadow: 0 10px 30px #0003; animation: sheetUp .22s ease-out; }
 .ch-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 1.05rem; margin-bottom: 8px; }
 .ch-x { border: none; background: #fff; border-radius: 12px; width: 36px; height: 36px; box-shadow: 0 2px 0 #e9d6c2; }
 .ch-list { display: grid; gap: 8px; }
@@ -338,5 +338,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .start-note { margin-top: 14px; color: #8a6a5a; font-size: .9rem; }
 @keyframes startBob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
 @keyframes startPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+
+/* ---------- Fit bigger screens (tablets, computers) ----------
+   --z is worked out in game.js from the screen size: 1 on phones, bigger on tablets. */
+.overlay-box > *, .choices > *, .start-box { zoom: var(--z, 1); }
+/* wide screens: the scene on the left, the care controls on the right */
+html.wide #app { max-width: 920px; display: grid; grid-template-columns: 1.08fr 1fr; column-gap: 14px; row-gap: 8px; align-content: start;
+  grid-template-areas: "top top" "scene banner" "scene status" "scene actions" "scene skylar" "scene debug" "credit credit"; }
+html.wide .top { grid-area: top; }
+html.wide #banner { grid-area: banner; }
+html.wide #scene { grid-area: scene; align-self: start; }
+html.wide .status { grid-area: status; }
+html.wide #actions { grid-area: actions; }
+html.wide #skylar { grid-area: skylar; }
+html.wide #debug { grid-area: debug; }
+html.wide #credit { grid-area: credit; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; } }

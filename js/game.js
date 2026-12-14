@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -793,6 +793,26 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tickNow(true); else save(); });
   window.addEventListener("pagehide", save);
 
+  // Fit the game to the screen: phones stay as they are, tablets and computers
+  // get everything drawn bigger, and wide screens put the scene beside the buttons.
+  function fitScreen() {
+    const de = document.documentElement, app = $("app");
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    if (!vw || !vh) return;
+    const wide = vw > vh * 1.15 && vw >= 700;
+    de.classList.toggle("wide", wide);
+    de.style.setProperty("--z", "1");
+    const baseW = (wide ? 920 : 480) + 24;
+    const h = app.offsetHeight;
+    let z = vw / baseW;
+    if (h > 0) z = Math.min(z, vh / h);
+    z = Math.max(1, Math.min(2.4, z));
+    de.style.setProperty("--z", z.toFixed(3));
+  }
+  let fitTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitScreen, 120); });
+  window.addEventListener("orientationchange", () => setTimeout(fitScreen, 250));
+
   // Start
   $("credit").textContent = `Created by ShelGeek · Version ${VERSION}`;
   buildMeters();
@@ -801,6 +821,7 @@
   save();
   render();
   idleLine();
+  fitScreen();
 
   // Music starts as soon as the browser allows it. Most browsers wait for a
   // first tap, so a "Tap to start" screen catches that tap.
