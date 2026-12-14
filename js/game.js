@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "1.1.0";
+  const VERSION = "1.1.1";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -717,7 +717,7 @@
       const last = i === STORY.length - 1;
       const nb = document.getElementById("storyNext"); nb.textContent = last ? "Start caring" : "Next";
       if (i === 1) A.play("sparkle"); if (i === 2) A.play("hatch");
-      if (!last) timer = setTimeout(() => { i++; show(); }, 4200);
+      if (!last) timer = setTimeout(() => { i++; show(); }, 7000);
     }
     document.getElementById("storyNext").addEventListener("click", () => { if (i < STORY.length - 1) { i++; show(); } else close(); });
     document.getElementById("storySkip").addEventListener("click", () => close());

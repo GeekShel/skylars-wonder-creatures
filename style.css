@@ -278,25 +278,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .overlay-box.story .btn.primary { background: #3f8f6b; box-shadow: 0 3px 0 #2b6a4e; }
 .story-frame { border-radius: 16px; overflow: hidden; background: #000; }
 .story-stage { aspect-ratio: 400 / 240; }
-.story-stage.fade { animation: fadeIn .7s ease-out; }
+.story-stage.fade { animation: fadeIn 1.1s ease-out; }
 .story-svg { width: 100%; height: 100%; display: block; }
 .story-cap { margin: 10px 4px 0; font-size: 1.02rem; min-height: 2.8em; text-align: center; }
 .story-dots { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
 .story-dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a3e66; }
 .story-dots i.on { background: #FFE07A; }
-.story-svg .st-walk { animation: walkIn 4s ease-out forwards; }
-.story-svg .st-walk2 { animation: walkHome 4.2s linear forwards; }
-.story-svg .legL { animation: leg .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
-.story-svg .legR { animation: leg .5s ease-in-out infinite alternate-reverse; transform-box: fill-box; transform-origin: 50% 0; }
+.story-svg .st-walk { animation: walkIn 6.5s ease-out forwards; }
+.story-svg .st-walk2 { animation: walkHome 6.8s linear forwards; }
+.story-svg .legL { animation: leg .65s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+.story-svg .legR { animation: leg .65s ease-in-out infinite alternate-reverse; transform-box: fill-box; transform-origin: 50% 0; }
 .story-svg .pony { animation: pony 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 10% 10%; }
 .story-svg .st-glow { animation: glow 1.2s ease-in-out infinite; }
 .story-svg .st-egg { animation: none; }
-.story-svg .st-pop { animation: pop .5s ease-out 1.2s backwards; transform-box: fill-box; transform-origin: center bottom; }
-.story-svg .st-zoom { animation: zoomIn 4s ease-out forwards; transform-box: view-box; transform-origin: 200px 140px; }
+.story-svg .st-pop { animation: pop .7s ease-out 2s backwards; transform-box: fill-box; transform-origin: center bottom; }
+.story-svg .st-zoom { animation: zoomIn 6.5s ease-out forwards; transform-box: view-box; transform-origin: 200px 140px; }
 .story-svg .st-spark { animation: glow 1s ease-in-out infinite; }
-.story-svg .st-house { animation: houseNear 4.2s linear forwards; transform-box: view-box; transform-origin: 335px 190px; }
+.story-svg .st-house { animation: houseNear 6.8s linear forwards; transform-box: view-box; transform-origin: 335px 190px; }
 .story-svg .st-hearts { animation: floatUp 3s ease-in-out infinite; }
-.story-svg .st-title { animation: fadeIn 1.2s ease-out 1.2s backwards; }
+.story-svg .st-title { animation: fadeIn 1.6s ease-out 2s backwards; }
 
 @keyframes sickSway { 0%,100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(2%); } }
 @keyframes sickSwayFlip { 0%,100% { transform: scaleX(-1) rotate(-3deg); } 50% { transform: scaleX(-1) rotate(3deg) translateY(2%); } }
