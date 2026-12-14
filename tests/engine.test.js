@@ -32,7 +32,7 @@ function raise(s, t, style, food, untilStage) {
     else if (m.hunger < 60) { a = food === "berry" ? "feedBerry" : food === "meat" ? "feedMeat" : (feedN++ % 2 ? "feedBerry" : "feedMeat"); }
     else if (m.hygiene < 30) a = "shower";
     else if (style === "hearty" && m.hygiene < 50) a = "shower";
-    else if (style === "hearty") a = "play";
+    else if (style === "hearty") { if (i++ % 2) a = "play"; else { G.tick(s, t); continue; } }
     else { a = styleActs[i++ % 2]; }
     if (a === "fetchGood") { a = "fetch"; opt = { good: true }; }
     G.act(s, a, opt, t);
@@ -40,6 +40,24 @@ function raise(s, t, style, food, untilStage) {
   return t;
 }
 
+test("rookies have no habits; champions and ultimates do", () => {
+  for (const id of P.ORDER) {
+    const t = P.traitsFor(id);
+    if (P.PETS[id].stage === "rookie") assert.strictEqual(t.labels.length, 0);
+    else assert.ok(t.labels.length >= 2, id + " has habits");
+  }
+  const kinds = new Set(P.ORDER.filter(id => P.PETS[id].stage !== "rookie").map(id => P.traitsFor(id).keys.slice().sort().join()));
+  assert.ok(kinds.size >= 25, "most pets differ: " + kinds.size);
+});
+test("habits change how fast meters drop and how often it poops", () => {
+  const hungry = P.ORDER.find(id => P.traitsFor(id).keys.includes("hungry"));
+  const small = P.ORDER.find(id => P.traitsFor(id).keys.includes("nibbler"));
+  const drop = (id) => { const t = Date.now(); const s = G.newGame(t); Object.assign(s.pet, { stage: P.PETS[id].stage, id, family: P.PETS[id].family }); s.pet.meters.hunger = 100; G.tick(s, t + 2 * HOUR); return 100 - s.pet.meters.hunger; };
+  assert.ok(drop(hungry) > drop(small) * 1.5, `${hungry} ${drop(hungry)} vs ${small} ${drop(small)}`);
+  const poopy = P.ORDER.find(id => P.traitsFor(id).poopEvery === 1);
+  const t = Date.now(); const s = G.newGame(t); Object.assign(s.pet, { stage: "champ", id: poopy, family: P.PETS[poopy].family }); s.pet.meters.hunger = 40;
+  G.act(s, "feedMeat", {}, t + 1000); assert.ok(s.pet.poopAt, "poops after one meal");
+});
 test("all 39 pets exist with unique names", () => {
   assert.strictEqual(P.ORDER.length, 39);
   assert.strictEqual(new Set(P.ORDER).size, 39);
@@ -149,7 +167,7 @@ test("never evolves while away", () => {
 test("sleeping refills energy and wakes up by itself", () => {
   let { s, t } = hatchWith("eggWarm", {}); s.pet.meters.energy = 20;
   G.act(s, "sleep", {}, t += 1000); assert.ok(s.pet.asleep);
-  G.tick(s, t += 45 * MIN); assert.ok(!s.pet.asleep); assert.ok(s.pet.meters.energy >= 95);
+  G.tick(s, t += 2 * MIN + 1000); assert.ok(!s.pet.asleep, "awake after 2 minutes"); assert.ok(s.pet.meters.energy >= 99);
 });
 test("save and load keep everything", () => {
   let { s, t } = hatchWith("eggShake", { hard: true }); G.act(s, "play", {}, t + 1000);

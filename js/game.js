@@ -27,10 +27,7 @@
   const firstVisit = !loaded;
   function save() { try { store.set(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } }
 
-  // ---------- Scenes ----------
-  const SCENE_OF = { egg: "nest", rookie: "garden", champ: "forest", ult: "sky", gone: "nest" };
-  const SCENES = {
-    nest: `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  const NEST_SVG = `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
       <defs><radialGradient id="lampG" cx="78%" cy="18%" r="60%"><stop offset="0" stop-color="#FFE9B0"/><stop offset="1" stop-color="#C9A27E"/></radialGradient></defs>
       <rect width="400" height="328" fill="url(#lampG)"/>
       <rect x="0" y="0" width="400" height="200" fill="#B48A66" opacity=".25"/>
@@ -42,63 +39,96 @@
       <g stroke="#B88F3E" stroke-width="3" stroke-linecap="round">
         <path d="M80 280 q40 -18 80 -6"/><path d="M110 296 q50 -20 110 -4"/><path d="M200 270 q50 -10 110 8"/><path d="M150 300 q60 10 130 -6"/><path d="M90 268 q30 6 60 -2"/></g>
       <g fill="#7DBB6A"><ellipse cx="90" cy="262" rx="14" ry="6" transform="rotate(-20 90 262)"/><ellipse cx="312" cy="268" rx="14" ry="6" transform="rotate(25 312 268)"/><ellipse cx="250" cy="300" rx="12" ry="5" transform="rotate(10 250 300)"/></g>
-    </svg>`,
-    garden: `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <rect width="400" height="328" fill="#BFE6FF"/>
-      <circle cx="340" cy="56" r="30" fill="#FFE07A"/><circle cx="340" cy="56" r="42" fill="#FFE07A" opacity=".3"/>
-      <g fill="#fff"><ellipse cx="80" cy="60" rx="38" ry="14"/><ellipse cx="110" cy="52" rx="26" ry="14"/><ellipse cx="220" cy="90" rx="30" ry="10"/></g>
-      <path d="M0 200 Q100 170 200 196 T400 186 V328 H0Z" fill="#9FD98A"/>
-      <path d="M0 236 Q120 214 240 236 T400 230 V328 H0Z" fill="#8ACF74"/>
-      <ellipse cx="320" cy="292" rx="70" ry="18" fill="#7CC8FF" stroke="#5aa6d8" stroke-width="3"/>
-      <ellipse cx="300" cy="288" rx="14" ry="4" fill="#fff" opacity=".7"/>
-      <g><line x1="40" y1="250" x2="40" y2="228" stroke="#4f9a4a" stroke-width="3"/><circle cx="40" cy="224" r="7" fill="#FF8FA0"/><circle cx="40" cy="224" r="3" fill="#FFE07A"/>
-      <line x1="70" y1="270" x2="70" y2="250" stroke="#4f9a4a" stroke-width="3"/><circle cx="70" cy="246" r="6" fill="#B79CFF"/><circle cx="70" cy="246" r="2.5" fill="#FFE07A"/>
-      <line x1="360" y1="240" x2="360" y2="220" stroke="#4f9a4a" stroke-width="3"/><circle cx="360" cy="216" r="7" fill="#FFB27E"/><circle cx="360" cy="216" r="3" fill="#fff"/>
-      <line x1="150" y1="230" x2="150" y2="214" stroke="#4f9a4a" stroke-width="3"/><circle cx="150" cy="210" r="5" fill="#fff"/><circle cx="150" cy="210" r="2" fill="#FFE07A"/></g>
-    </svg>`,
-    forest: `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <rect width="400" height="328" fill="#CDEBD2"/>
-      <g fill="#7BB98A" opacity=".55"><path d="M20 200 L60 70 L100 200Z"/><path d="M300 200 L345 60 L390 200Z"/><path d="M150 200 L180 110 L210 200Z"/></g>
-      <rect x="40" y="110" width="22" height="130" fill="#8B6244"/><circle cx="51" cy="100" r="46" fill="#5DA66B"/><circle cx="30" cy="125" r="28" fill="#5DA66B"/><circle cx="78" cy="122" r="30" fill="#6BB577"/>
-      <rect x="330" y="100" width="24" height="140" fill="#8B6244"/><circle cx="342" cy="88" r="50" fill="#5DA66B"/><circle cx="370" cy="118" r="30" fill="#6BB577"/>
-      <path d="M0 220 Q200 200 400 222 V328 H0Z" fill="#88C37A"/>
-      <path d="M150 328 Q190 280 170 250 Q220 236 260 222 L290 222 Q250 250 230 270 Q210 300 230 328Z" fill="#8FD3F5" stroke="#5aa6d8" stroke-width="2"/>
-      <g fill="#fff" opacity=".7"><ellipse cx="200" cy="270" rx="8" ry="2"/><ellipse cx="240" cy="246" rx="6" ry="1.5"/></g>
-      <g fill="#E86A6A"><circle cx="100" cy="270" r="6"/><circle cx="320" cy="290" r="5"/></g><g fill="#fff"><circle cx="98" cy="268" r="1.5"/><circle cx="322" cy="288" r="1.5"/></g>
-    </svg>`,
-    sky: `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9EC9FF"/><stop offset="1" stop-color="#F5D9FF"/></linearGradient></defs>
-      <rect width="400" height="328" fill="url(#skyG)"/>
-      <g fill="#fff"><circle cx="60" cy="40" r="2"/><circle cx="140" cy="24" r="1.5"/><circle cx="300" cy="30" r="2"/><circle cx="360" cy="70" r="1.5"/><circle cx="220" cy="50" r="1.5"/></g>
-      <g fill="#fff" opacity=".9"><ellipse cx="60" cy="300" rx="80" ry="26"/><ellipse cx="340" cy="306" rx="90" ry="28"/><ellipse cx="200" cy="320" rx="120" ry="22"/><ellipse cx="330" cy="120" rx="40" ry="12"/><ellipse cx="70" cy="140" rx="34" ry="10"/></g>
-      <path d="M70 226 Q200 206 330 226 L300 260 Q250 300 200 304 Q150 300 100 260Z" fill="#B48A66"/>
-      <path d="M70 226 Q200 206 330 226 Q200 244 70 226Z" fill="#9FD98A"/>
-      <path d="M190 300 L200 324 L210 300Z" fill="#B48A66"/>
-      <g fill="#FFE07A"><path d="M110 210 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z"/><path d="M290 200 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2z"/></g>
-    </svg>`
+    </svg>`;
+  // ---------- Scenes: each family has its own look at each stage ----------
+  const PAL = {
+    fire: { sky1: "#FFC79A", sky2: "#FFF0D8", sun: "#FF9A4D", cloud: "#FFE9D6", hill1: "#E7D58A", hill2: "#D5C374", ground: "#C9B868",
+      water: "#9ADDE8", flowers: ["#FF6B4A", "#FFB000", "#FF8FA0", "#FFD27A"], leaf1: "#F0964A", leaf2: "#F6B65E", far: "#E9A46A", trunk: "#8B5A3C",
+      ult1: "#FF9E7A", ult2: "#FFE2B0", isle: "#E7C66A" },
+    ice: { sky1: "#BFE3FF", sky2: "#F2FAFF", sun: "#FFFFFF", cloud: "#FFFFFF", hill1: "#F4FAFF", hill2: "#E1F0FA", ground: "#EAF5FD",
+      water: "#CFEFFF", flowers: ["#A9DBF7", "#C9B8FF", "#FFFFFF", "#8FC8F0"], leaf1: "#6FAFC0", leaf2: "#8FC4D2", far: "#BCD9E6", trunk: "#7A6A6A",
+      ult1: "#9CC2FF", ult2: "#EAF4FF", isle: "#F0F8FF" },
+    spark: { sky1: "#D9C9FF", sky2: "#FFF6C8", sun: "#FFE45C", cloud: "#E7DEFF", hill1: "#DDEB8C", hill2: "#C9DC72", ground: "#C4D66A",
+      water: "#B9A8FF", flowers: ["#FFE45C", "#B79CFF", "#FFFFFF", "#FFB0E0"], leaf1: "#A6D35E", leaf2: "#C3E06E", far: "#B7A6E8", trunk: "#7E5A4A",
+      ult1: "#7D6BE0", ult2: "#FFE9A8", isle: "#D8EA86" }
   };
-  const POOP_SVG = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path class="stink" d="M14 8 q4 -4 0 -8 M22 8 q4 -4 0 -8" stroke="#9a8a5a" stroke-width="2" fill="none"/><path d="M8 36 Q4 36 6 30 Q8 26 12 26 Q10 20 16 19 Q16 13 22 14 Q28 15 26 21 Q32 22 30 28 Q36 30 32 36Z" fill="#9B6B43" stroke="#6b4a3a" stroke-width="1.5"/><circle cx="16" cy="28" r="1.5" fill="#3a2a2a"/><circle cx="23" cy="28" r="1.5" fill="#3a2a2a"/></svg>`;
-  const SKYLAR_SVG = `<svg class="intro-art" viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
-    <rect width="400" height="220" fill="#BFE6FF"/><path d="M0 150 Q200 120 400 150 V220 H0Z" fill="#9FD98A"/>
-    <rect x="250" y="70" width="110" height="80" fill="#F5E1C8" stroke="#8a6a5a" stroke-width="3"/><path d="M240 74 L305 30 L370 74Z" fill="#E86A6A" stroke="#8a6a5a" stroke-width="3"/><rect x="292" y="108" width="26" height="42" rx="12" fill="#A87C58"/><text x="305" y="98" text-anchor="middle" font-size="11" fill="#6b4a3a" font-family="sans-serif">SANCTUARY</text>
-    <g transform="translate(110 70)">
-      <rect x="-22" y="56" width="44" height="54" rx="18" fill="#6CC070"/><path d="M-16 60 q16 12 32 0" stroke="#F2C230" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <circle cx="0" cy="28" r="32" fill="#FFE0C8" stroke="#8a6a5a" stroke-width="2"/>
-      <path d="M-32 24 Q-30 -10 0 -6 Q30 -10 32 24 Q24 6 6 6 Q-6 14 -32 24Z" fill="#5B3A2A"/>
-      <ellipse cx="-11" cy="30" rx="4" ry="5" fill="#3a2a2a"/><ellipse cx="11" cy="30" rx="4" ry="5" fill="#3a2a2a"/><circle cx="-9.5" cy="28" r="1.5" fill="#fff"/><circle cx="12.5" cy="28" r="1.5" fill="#fff"/>
-      <ellipse cx="-19" cy="40" rx="5" ry="3" fill="#FF8FA0" opacity=".6"/><ellipse cx="19" cy="40" rx="5" ry="3" fill="#FF8FA0" opacity=".6"/>
-      <path d="M-6 44 q6 6 12 0" stroke="#3a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <rect x="-30" y="104" width="14" height="16" rx="6" fill="#5B3A2A"/><rect x="16" y="104" width="14" height="16" rx="6" fill="#5B3A2A"/>
-    </g>
-    <g transform="translate(190 140) scale(.55)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
-  </svg>`;
-
+  const SVG_OPEN = `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">`;
+  function flowers(c, spots) {
+    return spots.map(([x, y], i) => `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 20}" stroke="#4f9a4a" stroke-width="3"/><circle cx="${x}" cy="${y - 24}" r="7" fill="${c[i % c.length]}"/><circle cx="${x}" cy="${y - 24}" r="2.6" fill="#FFE07A"/>`).join("");
+  }
+  function landmark(fam) {
+    if (fam === "fire") return `<path d="M250 200 L292 128 Q300 118 308 128 L350 200Z" fill="#C98A62"/><path d="M286 138 Q300 128 314 138 L306 150 Q300 144 294 150Z" fill="#FF7A3D"/>
+      <g class="smoke" fill="#fff" opacity=".7"><circle cx="300" cy="112" r="9"/><circle cx="308" cy="98" r="7"/><circle cx="300" cy="86" r="5"/></g>`;
+    if (fam === "ice") return `<path d="M200 200 L262 108 L320 200Z" fill="#CFE6F5"/><path d="M262 108 L246 132 L256 128 L262 138 L270 128 L280 134Z" fill="#fff"/>
+      <path d="M290 200 L336 132 L384 200Z" fill="#DCEFFA"/><path d="M336 132 L324 150 L336 146 L346 152Z" fill="#fff"/>`;
+    return `<g class="storm"><ellipse cx="290" cy="70" rx="56" ry="20" fill="#B9A6E6"/><ellipse cx="260" cy="62" rx="30" ry="16" fill="#C9B8F0"/><ellipse cx="318" cy="60" rx="28" ry="15" fill="#C9B8F0"/>
+      <path class="bolt" d="M290 86 L280 108 L292 108 L284 130 L304 100 L292 100 L300 86Z" fill="#FFE45C" stroke="#E0A800" stroke-width="1"/></g>`;
+  }
+  function pond(fam, c) {
+    if (fam === "fire") return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#7cbfc9" stroke-width="3"/><g class="steam" stroke="#fff" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"><path d="M300 278 q6 -8 0 -16"/><path d="M322 280 q6 -8 0 -16"/><path d="M344 278 q6 -8 0 -16"/></g>`;
+    if (fam === "ice") return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#9cc9e3" stroke-width="3"/><path d="M290 290 l14 -4 l10 6 l16 -5 M318 292 l6 8" stroke="#fff" stroke-width="2" fill="none"/>`;
+    return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#8f7ae0" stroke-width="3"/><g fill="#FFE45C"><circle cx="300" cy="290" r="2"/><circle cx="330" cy="295" r="1.6"/><circle cx="350" cy="288" r="2"/></g>`;
+  }
+  function tree(fam, x, y, c, big) {
+    const k = big ? 1.15 : 1;
+    if (fam === "ice") return `<rect x="${x - 8}" y="${y}" width="16" height="${60 * k}" fill="${c.trunk}"/>` +
+      [0, 1, 2].map(i => `<path d="M${x - (52 - i * 12) * k} ${y + 20 - i * 34 * k} L${x} ${y - 30 - i * 34 * k} L${x + (52 - i * 12) * k} ${y + 20 - i * 34 * k}Z" fill="${i % 2 ? c.leaf2 : c.leaf1}"/><path d="M${x - 14 * k} ${y - 18 - i * 34 * k} L${x} ${y - 30 - i * 34 * k} L${x + 14 * k} ${y - 18 - i * 34 * k}Z" fill="#fff"/>`).join("");
+    const fruit = fam === "spark" ? `<g class="glowfruit" fill="#FFE45C"><circle cx="${x - 20}" cy="${y - 30}" r="5"/><circle cx="${x + 18}" cy="${y - 50}" r="4"/><circle cx="${x + 26}" cy="${y - 14}" r="4.5"/></g>`
+      : `<g fill="#FFD27A" opacity=".9"><ellipse cx="${x - 22}" cy="${y - 20}" rx="5" ry="3" transform="rotate(30 ${x - 22} ${y - 20})"/><ellipse cx="${x + 20}" cy="${y - 46}" rx="5" ry="3"/></g>`;
+    return `<rect x="${x - 11}" y="${y - 10}" width="22" height="${130 * k}" fill="${c.trunk}"/><circle cx="${x}" cy="${y - 20}" r="${46 * k}" fill="${c.leaf1}"/><circle cx="${x - 22}" cy="${y + 4}" r="${28 * k}" fill="${c.leaf1}"/><circle cx="${x + 26}" cy="${y + 2}" r="${30 * k}" fill="${c.leaf2}"/>${fruit}`;
+  }
+  function islandThing(fam) {
+    if (fam === "fire") return `<rect x="194" y="186" width="12" height="34" rx="4" fill="#8B5A3C"/><path class="torch" d="M200 160 Q214 176 206 190 Q200 196 194 190 Q186 176 200 160Z" fill="#FF7A3D"/><path d="M200 172 Q206 182 202 190 Q200 192 198 190 Q194 182 200 172Z" fill="#FFD27A"/>`;
+    if (fam === "ice") return `<g fill="#CFEFFF" stroke="#8fc0e0" stroke-width="1.5"><path d="M176 222 L184 170 L192 222Z"/><path d="M196 222 L206 150 L216 222Z"/><path d="M220 222 L226 182 L232 222Z"/></g><path d="M202 160 L206 150 L208 168Z" fill="#fff"/>`;
+    return `<rect x="197" y="170" width="6" height="52" fill="#8a7a9a"/><circle class="orb" cx="200" cy="164" r="11" fill="#FFE45C" stroke="#E0A800" stroke-width="2"/><path d="M194 160 l6 6 l-2 -6 l6 4" stroke="#fff" stroke-width="1.5" fill="none"/>`;
+  }
+  function sceneSVG(stage, fam) {
+    if (stage === "egg" || stage === "gone" || !fam) return NEST_SVG;
+    const c = PAL[fam];
+    const grad = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${stage === "ult" ? c.ult1 : c.sky1}"/><stop offset="1" stop-color="${stage === "ult" ? c.ult2 : c.sky2}"/></linearGradient></defs><rect width="400" height="328" fill="url(#sg)"/>`;
+    if (stage === "rookie") return SVG_OPEN + grad +
+      `<circle cx="70" cy="56" r="28" fill="${c.sun}"/><circle cx="70" cy="56" r="40" fill="${c.sun}" opacity=".3"/>
+      <g fill="${c.cloud}"><ellipse cx="150" cy="60" rx="38" ry="14"/><ellipse cx="178" cy="52" rx="26" ry="14"/></g>` + landmark(fam) +
+      `<path d="M0 200 Q100 170 200 196 T400 186 V328 H0Z" fill="${c.hill1}"/><path d="M0 236 Q120 214 240 236 T400 230 V328 H0Z" fill="${c.hill2}"/>` +
+      pond(fam, c) + flowers(c.flowers, [[40, 250], [70, 270], [150, 236], [360, 244], [110, 290]]) + `</svg>`;
+    if (stage === "champ") return SVG_OPEN + grad +
+      `<g fill="${c.far}" opacity=".6"><path d="M120 210 L160 110 L200 210Z"/><path d="M200 210 L236 130 L272 210Z"/><path d="M250 210 L290 100 L330 210Z"/></g>
+      <path d="M0 222 Q200 202 400 224 V328 H0Z" fill="${c.ground}"/>` + tree(fam, 52, 116, c, false) + tree(fam, 346, 104, c, true) +
+      `<path d="M150 328 Q190 280 170 250 Q220 236 260 222 L290 222 Q250 250 230 270 Q210 300 230 328Z" fill="${c.water}" stroke="#ffffff" stroke-opacity=".6" stroke-width="2"/>` +
+      flowers(c.flowers, [[110, 300], [300, 300], [130, 262]]) + `</svg>`;
+    return SVG_OPEN + grad +
+      `<g fill="#fff"><circle cx="60" cy="40" r="2"/><circle cx="140" cy="24" r="1.5"/><circle cx="300" cy="30" r="2"/><circle cx="360" cy="70" r="1.5"/><circle cx="220" cy="50" r="1.5"/></g>
+      <g fill="${c.cloud}" opacity=".95"><ellipse cx="60" cy="300" rx="80" ry="26"/><ellipse cx="340" cy="306" rx="90" ry="28"/><ellipse cx="200" cy="320" rx="120" ry="22"/><ellipse cx="330" cy="120" rx="40" ry="12"/><ellipse cx="70" cy="140" rx="34" ry="10"/></g>
+      <path d="M70 226 Q200 206 330 226 L300 260 Q250 300 200 304 Q150 300 100 260Z" fill="#B48A66"/>
+      <path d="M70 226 Q200 206 330 226 Q200 244 70 226Z" fill="${c.isle}"/><path d="M190 300 L200 324 L210 300Z" fill="#B48A66"/>` + islandThing(fam) +
+      `<g fill="#FFE07A"><path d="M110 210 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z"/><path d="M290 200 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2z"/></g></svg>`;
+  }
+  // Drifting embers, falling snow or twinkling sparks over the scene
+  function weather(fam) {
+    const box = $("weather"); box.innerHTML = ""; box.className = "weather" + (fam ? " " + fam : "");
+    if (!fam) return;
+    const sym = { fire: "", ice: "", spark: "" }[fam];
+    for (let i = 0; i < 12; i++) {
+      const d = document.createElement("i");
+      d.style.left = (Math.random() * 100) + "%"; d.style.animationDelay = (-Math.random() * 6) + "s";
+      d.style.animationDuration = (4 + Math.random() * 4) + "s"; d.textContent = sym;
+      if (fam === "spark") d.style.top = (Math.random() * 70) + "%";
+      box.appendChild(d);
+    }
+  }
+  const POOP_SVG = `<svg viewBox="0 0 40 40" overflow="visible" xmlns="http://www.w3.org/2000/svg"><path class="stink" d="M14 8 q4 -4 0 -8 M22 8 q4 -4 0 -8" stroke="#9a8a5a" stroke-width="2" fill="none"/><path d="M8 36 Q4 36 6 30 Q8 26 12 26 Q10 20 16 19 Q16 13 22 14 Q28 15 26 21 Q32 22 30 28 Q36 30 32 36Z" fill="#9B6B43" stroke="#6b4a3a" stroke-width="1.5"/><circle cx="16" cy="28" r="1.5" fill="#3a2a2a"/><circle cx="23" cy="28" r="1.5" fill="#3a2a2a"/>
+    ${[["fa", 16], ["fb", 12], ["fc", 19]].map(([k, r]) => `<g class="fly ${k}"><g transform="translate(${20 + r} 20)"><ellipse rx="2.3" ry="1.7" fill="#2a2a30"/><ellipse class="fw" cx="-1" cy="-2" rx="1.8" ry="1.1" fill="#e8f6ff" opacity=".85"/><ellipse class="fw" cx="1.2" cy="-2" rx="1.8" ry="1.1" fill="#e8f6ff" opacity=".85"/></g></g>`).join("")}</svg>`;
   // ---------- Building the screen ----------
   const METER_INFO = { hunger: ["🍽️", "Food"], happy: ["💛", "Happy"], hygiene: ["🧼", "Clean"], energy: ["⚡", "Energy"] };
-  const ACTIONS_CARE = [
-    ["feedBerry", "🍓", "Berry"], ["feedMeat", "🍖", "Meat"], ["play", "🧸", "Play"], ["fetch", "🎾", "Fetch"], ["groom", "✨", "Groom"],
-    ["shower", "🚿", "Shower"], ["clean", "🧹", "Clean"], ["sleep", "🌙", "Sleep"], ["medicine", "💊", "Medicine"], ["pet", "✋", "Pet"]
+  // Five main buttons. Feed, Play and Clean open a small menu of choices.
+  const GROUPS = [
+    { g: "feed", icon: "🍽️", label: "Feed", choices: [["feedBerry", "🍓", "Sweet berry", "A tasty treat"], ["feedMeat", "🍖", "Hearty meat", "A big, filling meal"]] },
+    { g: "play", icon: "🧸", label: "Play", choices: [["play", "🧸", "Play", "Run around together"], ["fetch", "🎾", "Fetch", "Throw the ball"], ["pet", "✋", "Pet", "Gentle cuddles"]] },
+    { g: "clean", icon: "🧼", label: "Clean", choices: [["groom", "✨", "Groom", "Brush it until it shines"], ["shower", "🚿", "Shower", "A full wash"], ["clean", "🧹", "Clean up", "Tidy up the mess"]] },
+    { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
+    { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
+  const VERSION = "1.1.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -124,21 +154,29 @@
     if (key === "gone") {
       box.innerHTML = `<div class="ult-row"><button class="act" data-a="newEgg"><span class="a-icon">🥚</span><span class="a-label">Welcome a new egg</span></button></div>`;
     } else {
-      const list = key === "egg" ? ACTIONS_EGG : ACTIONS_CARE;
-      for (const [a, icon, label] of list) {
-        const b = document.createElement("button");
-        b.className = "act"; b.dataset.a = a;
-        b.innerHTML = `<span class="a-icon">${icon}</span><span class="a-label">${label}</span><span class="hold"></span>`;
-        box.appendChild(b);
+      if (key === "egg") {
+        for (const [a, icon, label] of ACTIONS_EGG) {
+          const b = document.createElement("button");
+          b.className = "act"; b.dataset.a = a;
+          b.innerHTML = `<span class="a-icon">${icon}</span><span class="a-label">${label}</span><span class="hold"></span>`;
+          box.appendChild(b);
+        }
+        box.insertAdjacentHTML("beforeend", `<p class="hint">Tap for a quick go. Press and hold Shake or a bath for a hard shake or a long bath.</p>`);
+      } else {
+        for (const gr of GROUPS) {
+          const b = document.createElement("button");
+          b.className = "act main"; b.dataset.g = gr.g; if (gr.single) b.dataset.a = gr.single;
+          b.innerHTML = `<span class="a-icon">${gr.icon}</span><span class="a-label">${gr.label}</span>`;
+          box.appendChild(b);
+        }
       }
-      if (key === "egg") box.insertAdjacentHTML("beforeend", `<p class="hint">Tap for a quick go. Press and hold Shake or a bath for a hard shake or a long bath.</p>`);
-      if (key === "ult") box.insertAdjacentHTML("beforeend", `<div class="ult-row"><button class="act" data-a="newEgg"><span class="a-icon">🥚</span><span class="a-label">Start a new egg</span></button></div>`);
     }
     wireActionButtons();
   }
 
   function renderPet() {
     const p = state.pet;
+    const fam = p.stage === "egg" || p.stage === "gone" ? null : P.PETS[p.id].family;
     const key = p.stage + ":" + (p.id || "") + ":" + (p.stage === "egg" ? (eggNear() ? "c" : "n") : "");
     const el = $("pet");
     if (key !== renderedKey) {
@@ -146,9 +184,12 @@
       if (p.stage === "egg") el.innerHTML = P.eggSVG(eggNear());
       else if (p.stage === "gone") el.innerHTML = "";
       else el.innerHTML = P.petSVG(p.id);
-      const sc = SCENE_OF[p.stage];
-      $("sceneBg").innerHTML = SCENES[sc];
-      A.setScene(sc);
+      $("sceneBg").innerHTML = sceneSVG(p.stage, fam);
+      weather(fam);
+      A.setScene(fam ? fam + "-" + p.stage : "nest");
+      const tr = P.traitsFor(p.id);
+      $("petWrap").style.setProperty("--move", (2.4 / tr.speed).toFixed(2) + "s");
+      $("pet").style.setProperty("--bob", (2.2 / Math.sqrt(tr.jump)).toFixed(2) + "s");
       // pet size grows with each stage
       $("petWrap").style.width = { egg: "34%", rookie: "40%", champ: "50%", ult: "62%", gone: "40%" }[p.stage];
     }
@@ -156,6 +197,7 @@
     el.classList.toggle("near", p.stage === "egg" && eggNear());
     el.classList.toggle("sleeping", !!p.asleep);
     el.classList.toggle("sick", !!p.sick);
+    $("petWrap").classList.toggle("sick", !!p.sick);
     const low = p.stage !== "egg" && G.METERS.some(m => p.meters[m] < 25);
     el.classList.toggle("sad", low && !p.asleep);
     $("scene").classList.toggle("sleeping", !!p.asleep);
@@ -178,7 +220,7 @@
       $("petStage").innerHTML = "Egg";
       $("growthRow").classList.add("hidden");
       $("meters").classList.add("hidden");
-      $("sickBadge").classList.add("hidden");
+      $("sickBadge").classList.add("hidden"); $("traitRow").classList.add("hidden");
       const left = Math.max(0, Math.ceil((G.CFG.EGG_MS - (now() - p.eggStart)) / 1000));
       $("eggInfo").classList.remove("hidden");
       $("eggInfo").textContent = `"${p.note}" Hatching in about ${left} s`;
@@ -188,7 +230,7 @@
     if (p.stage === "gone") {
       $("petName").textContent = "The nest is empty";
       $("petStage").textContent = "";
-      $("growthRow").classList.add("hidden"); $("meters").classList.add("hidden"); $("sickBadge").classList.add("hidden");
+      $("growthRow").classList.add("hidden"); $("meters").classList.add("hidden"); $("sickBadge").classList.add("hidden"); $("traitRow").classList.add("hidden");
       return;
     }
     const info = P.PETS[p.id];
@@ -213,15 +255,14 @@
       meterEls[m].classList.toggle("empty", v <= 0);
     }
     // highlight what it needs
-    document.querySelectorAll(".act").forEach(b => {
-      const a = b.dataset.a;
-      const need = (a === "feedBerry" || a === "feedMeat") ? p.meters.hunger < 30
-        : a === "shower" ? p.meters.hygiene < 30 : a === "clean" ? p.poops.length > 0
-        : a === "sleep" ? p.meters.energy < 30 && !p.asleep : a === "medicine" ? !!p.sick
-        : (a === "play" || a === "fetch") ? p.meters.happy < 30 : false;
-      b.classList.toggle("need", need);
-      if (a === "sleep") { b.querySelector(".a-icon").textContent = p.asleep ? "☀️" : "🌙"; b.querySelector(".a-label").textContent = p.asleep ? "Wake" : "Sleep"; }
+    document.querySelectorAll(".act, .choice").forEach(b => {
+      b.classList.toggle("need", needs(b.dataset.g || b.dataset.a));
+      if (b.dataset.g === "sleep") { b.querySelector(".a-icon").textContent = p.asleep ? "☀️" : "🌙"; b.querySelector(".a-label").textContent = p.asleep ? "Wake" : "Sleep"; }
     });
+    // habits (from champion on)
+    const tr = P.traitsFor(p.id);
+    $("traitRow").innerHTML = tr.labels.map(l => `<span class="trait">${l}</span>`).join("");
+    $("traitRow").classList.toggle("hidden", !tr.labels.length);
     // thought bubble
     let need = "";
     if (p.sick) need = "🤒"; else if (p.asleep) need = "";
@@ -230,6 +271,19 @@
     $("bubble").textContent = need; $("bubble").classList.toggle("hidden", !need);
   }
 
+  function needs(k) {
+    const p = state.pet; if (p.stage === "egg" || p.stage === "gone") return false;
+    const m = p.meters;
+    switch (k) {
+      case "feed": case "feedBerry": case "feedMeat": return m.hunger < 30;
+      case "play": case "fetch": return m.happy < 30;
+      case "clean": return p.poops.length > 0 || m.hygiene < 30;
+      case "shower": case "groom": return m.hygiene < 30;
+      case "sleep": return m.energy < 30 && !p.asleep;
+      case "medicine": return !!p.sick;
+      default: return false;
+    }
+  }
   function render() {
     buildActions(); renderPet(); renderPoops(); renderStatus(); renderBanner();
     $("btnSound").textContent = state.sound.on ? "🔊" : "🔇";
@@ -259,7 +313,7 @@
     else if (p.meters.energy < 30) t = `${p.id} looks sleepy. Time for a nap?`;
     else if (p.meters.hygiene < 30) t = `${p.id} could do with a shower.`;
     else if (p.meters.happy < 30) t = `${p.id} looks a bit sad. Let's play!`;
-    else if (p.stage === "ult") t = `${p.id} has found its true form. It can stay with you as long as you like.`;
+    else if (p.stage === "ult") t = `${p.id} has found its true form. It can stay with you as long as you like. You can start a new egg from ⚙️ Settings.`;
     else t = ["How you care for it decides who it grows into.", "Berries and meat lead to different forms.", "Gentle care, like petting and grooming, counts too.", `${p.id} is doing well!`][Math.floor(Math.random() * 4)];
     $("skylarText").textContent = t;
   }
@@ -341,8 +395,11 @@
   function runQueue(q) { overlayQueue.push(...q); if (!overlayOpen) nextOverlay(); }
   function nextOverlay() { const f = overlayQueue.shift(); if (f) f(); }
 
-  function openOverlay(html, onClose) {
+  function openOverlay(html, onClose, cls) {
     overlayOpen = true;
+    closeChoices();
+    $("overlayBox").className = "overlay-box" + (cls ? " " + cls : "");
+    $("overlay").className = "overlay" + (cls ? " ov-" + cls : "");
     $("overlayBox").innerHTML = html;
     $("overlay").classList.remove("hidden");
     const close = () => { $("overlay").classList.add("hidden"); overlayOpen = false; if (onClose) onClose(); render(); nextOverlay(); };
@@ -361,23 +418,39 @@
     setTimeout(voice, 900);
   }
 
+  // A slow build-up: glow, shaking, flickering between old and new shapes, then a flash and the reveal
   function evolveScene(from, to) {
     const info = P.PETS[to];
-    openOverlay(`<div id="evoBox" class="evo-stage spin">${P.petSVG(from)}</div>
-      <div id="evoBanner" class="evo-banner">${from} is glowing…</div>
-      <p id="evoText" style="text-align:center"></p>
-      <div class="btn-row"><button id="evoBtn" class="btn primary hidden" data-close>Wonderful!</button></div>`);
-    A.play("fanfare");
-    setTimeout(() => {
-      const box = document.getElementById("evoBox"); if (!box) return;
-      flash();
-      box.className = "evo-stage appear"; box.innerHTML = P.petSVG(to);
-      document.getElementById("evoBanner").textContent = `${from} grew into ${to}!`;
-      document.getElementById("evoText").textContent = `${stars(info.stage)} ${stageName(info.stage)}. ${info.desc}.` + (info.stage === "ult" ? " It has found its true form!" : "");
+    const tr = P.traitsFor(to);
+    A.duck(true); A.play("evoBuild");
+    let done = false; const timers = [];
+    const close = openOverlay(`<div id="evoBox" class="evo-show phase1"><div class="rays"></div><div class="evo-glow"></div>
+        <div class="evo-old">${P.petSVG(from)}</div><div class="evo-new">${P.petSVG(to)}</div><div id="evoSparks" class="evo-sparks"></div></div>
+      <div id="evoBanner" class="evo-banner">What's happening to ${from}?!</div>
+      <p id="evoText" class="evo-text"></p>
+      <div class="btn-row"><button id="evoSkip" class="btn small">Skip</button><button id="evoBtn" class="btn primary hidden" data-close>Wonderful!</button></div>`, () => { done = true; timers.forEach(clearTimeout); A.duck(false); }, "evo");
+    const box = document.getElementById("evoBox");
+    const at = (ms, f) => timers.push(setTimeout(() => { if (!done) f(); }, ms));
+    at(1800, () => { box.className = "evo-show phase2"; document.getElementById("evoBanner").textContent = `${from} is evolving…`; });
+    at(3600, () => { box.className = "evo-show phase3"; });
+    at(5200, reveal);
+    function reveal() {
+      if (box.classList.contains("phase4")) return;
+      timers.forEach(clearTimeout);
+      box.className = "evo-show phase4";
+      flashBox(); A.play("evoReveal");
+      const sp = document.getElementById("evoSparks");
+      for (let i = 0; i < 14; i++) { const e = document.createElement("i"); const ang = i / 14 * Math.PI * 2; e.style.setProperty("--dx", Math.cos(ang) * 120 + "px"); e.style.setProperty("--dy", Math.sin(ang) * 100 + "px"); e.textContent = i % 2 ? "✨" : "⭐"; sp.appendChild(e); }
+      document.getElementById("evoBanner").textContent = `${from} evolved into ${to}!`;
+      document.getElementById("evoText").innerHTML = `${stars(info.stage)} ${stageName(info.stage)}. ${info.desc}.` + (info.stage === "ult" ? " It has found its true form!" : "") +
+        (tr.labels.length ? `<br><span class="evo-habits">Its habits: ${tr.labels.join(" · ")}</span>` : "");
+      document.getElementById("evoSkip").classList.add("hidden");
       document.getElementById("evoBtn").classList.remove("hidden");
-      voice();
-    }, 1700);
+      setTimeout(voice, 600);
+    }
+    document.getElementById("evoSkip").addEventListener("click", reveal);
   }
+  function flashBox() { const f = document.createElement("div"); f.className = "fx-flash big"; $("overlayBox").appendChild(f); setTimeout(() => f.remove(), 1300); }
 
   function cardFlip(id) {
     const info = P.PETS[id];
@@ -388,8 +461,12 @@
         <div class="flip-face flip-front">${P.petSVG(id)}<div class="c-name" style="font-weight:800">${id}</div><div class="c-meta">${stars(info.stage)} ${stageName(info.stage)}</div></div>
       </div></div>
       <p style="text-align:center">${count} of 39 collected</p>
-      <div class="btn-row"><button class="btn primary" data-close>Add to book</button></div>`);
+      <div class="btn-row"><button id="addBook" class="btn primary">Add to book</button></div>`);
     setTimeout(() => { const c = document.getElementById("flipCard"); if (c) { c.classList.add("flipped"); A.play("cardflip"); } }, 500);
+    document.getElementById("addBook").addEventListener("click", () => {
+      // the book opens straight away, so the card can fly into its place
+      overlayOpen = false; openBook(id);
+    });
   }
 
   function goodbye(id) {
@@ -399,20 +476,22 @@
       <p style="text-align:right">— ${id}</p>
       <p style="font-size:.9rem">${id}'s card stays in your keeper's book. A new lost egg has arrived at the sanctuary.</p>
       <div class="btn-row"><button class="btn primary" data-close>Welcome the new egg</button></div>`, () => {
-      G.startNewEgg(state, now()); save(); renderedKey = ""; actionsKey = ""; say("A new lost egg! " + state.pet.note);
+      beginNewEgg();
     });
   }
 
+  function beginNewEgg() {
+    G.startNewEgg(state, now()); save(); renderedKey = ""; actionsKey = "";
+    overlayQueue.push(() => storyIntro(() => say("A new lost egg! " + state.pet.note)));
+  }
   function confirmNewEgg() {
-    if (state.pet.stage === "gone") { G.startNewEgg(state, now()); save(); renderedKey = ""; actionsKey = ""; render(); say("A new lost egg! " + state.pet.note); return; }
+    if (state.pet.stage === "gone") { beginNewEgg(); render(); if (!overlayOpen) nextOverlay(); return; }
     const p = state.pet;
     const what = p.stage === "egg" ? "this egg" : p.id;
     const close = openOverlay(`<h2>Start a new egg?</h2>
       <p>${p.stage === "ult" ? `${p.id} will go to live happily in the sanctuary's sky meadow.` : `You'll say goodbye to ${what}.`} Your keeper's book and all its cards are kept.</p>
       <div class="btn-row"><button class="btn" data-close>Not now</button><button id="yesEgg" class="btn primary">Start a new egg</button></div>`);
-    document.getElementById("yesEgg").addEventListener("click", () => {
-      G.startNewEgg(state, now()); save(); renderedKey = ""; actionsKey = ""; close(); say("A new lost egg! " + state.pet.note);
-    });
+    document.getElementById("yesEgg").addEventListener("click", () => { beginNewEgg(); close(); });
   }
 
   // ---------- Fetch mini-game ----------
@@ -458,8 +537,22 @@
   }
 
   // ---------- Buttons ----------
+  function openChoices(g) {
+    const gr = GROUPS.find(x => x.g === g); if (!gr) return;
+    const sheet = $("choices");
+    sheet.innerHTML = `<div class="ch-head"><span>${gr.icon} ${gr.label}</span><button class="ch-x" aria-label="Close">✕</button></div><div class="ch-list">` +
+      gr.choices.map(([a, icon, label, hint]) => `<button class="choice" data-a="${a}"><span class="a-icon">${icon}</span><span class="ch-text"><b>${label}</b><small>${hint}</small></span></button>`).join("") + `</div>`;
+    $("choiceBack").classList.remove("hidden"); sheet.classList.remove("hidden");
+    sheet.querySelector(".ch-x").addEventListener("click", closeChoices);
+    sheet.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => { closeChoices(); doAction(b.dataset.a); }));
+    A.play("tap"); renderStatus();
+  }
+  function closeChoices() { const c = $("choices"); if (c) { c.classList.add("hidden"); $("choiceBack").classList.add("hidden"); } }
+  $("choiceBack").addEventListener("click", closeChoices);
+
   function wireActionButtons() {
     document.querySelectorAll(".act").forEach(b => {
+      if (b.dataset.g && !b.dataset.a) { b.addEventListener("click", () => openChoices(b.dataset.g)); return; }
       const a = b.dataset.a;
       const holdable = ["eggShake", "eggWarm", "eggCold"].includes(a);
       if (!holdable) { b.addEventListener("click", () => doAction(a)); return; }
@@ -485,10 +578,13 @@
   $("btnSettings").addEventListener("click", openSettings);
   $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) { const c = $("overlayBox").querySelector("[data-close]"); if (c && !$("overlayBox").querySelector("#yesEgg")) c.click(); } });
 
-  function openBook() {
+  function openBook(focus) {
     const have = state.collection;
     const n = Object.keys(have).length;
-    let html = `<h2>Sanctuary keeper's book</h2><p>Every creature you have helped find its way. <span class="book-count">${n} of 39</span> collected.</p>`;
+    if (typeof focus !== "string") focus = null;
+    let html = `<h2>Sanctuary keeper's book</h2>` + (focus
+      ? `<p class="placed">New card placed: <b>${focus}</b>, ${P.FAMILY_NAME[P.PETS[focus].family]} family, ${{ rookie: "Rookie", champ: "Champions", ult: "Ultimates" }[P.PETS[focus].stage]} row. <span class="book-count">${n} of 39</span></p>`
+      : `<p>Every creature you have helped find its way. <span class="book-count">${n} of 39</span> collected.</p>`);
     for (const fam of ["fire", "ice", "spark"]) {
       html += `<h3 class="fam-head">${P.FAMILY_NAME[fam]} family</h3><div class="cards">`;
       const rookie = P.ROOKIE_OF[fam];
@@ -509,8 +605,20 @@
       });
       html += `</div>`;
     }
-    html += `<div class="btn-row"><button class="btn primary" data-close>Close</button></div>`;
+    html += `<div class="btn-row"><button class="btn primary" data-close>${focus ? "Lovely!" : "Close"}</button></div>`;
     openOverlay(html);
+    if (focus) {
+      const card = $("overlayBox").querySelector(`.card[data-id="${CSS.escape(focus)}"]`);
+      if (card) {
+        card.classList.add("arrive");
+        setTimeout(() => { try { card.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { card.scrollIntoView(); } }, 50);
+        setTimeout(() => {
+          A.play("whoosh");
+          for (let i = 0; i < 10; i++) { const e = document.createElement("i"); e.className = "card-spark"; const ang = i / 10 * Math.PI * 2; e.style.setProperty("--dx", Math.cos(ang) * 70 + "px"); e.style.setProperty("--dy", Math.sin(ang) * 70 + "px"); e.textContent = "✨"; card.appendChild(e); }
+        }, 700);
+        setTimeout(() => A.play("sparkle"), 1100);
+      }
+    }
     $("overlayBox").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => {
       const id = c.dataset.id; const info = P.PETS[id];
       if (have[id]) toast(`${id}: ${info.desc}.`, 3500); else toast("Hint: " + P.hintFor(id) + ".", 3500);
@@ -538,23 +646,104 @@
     document.getElementById("sEgg").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; confirmNewEgg(); });
   }
 
+  // ---------- Intro story (plays at the start and before each new egg) ----------
+  // Skylar: original character, black hair in one tied-back ponytail.
+  function girl(opts) {
+    opts = opts || {};
+    const egg = opts.egg ? `<g transform="translate(0 70) scale(.32)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>` : "";
+    const legs = opts.kneel ? `<rect x="-22" y="104" width="44" height="12" rx="6" fill="#4a3a5a"/>`
+      : `<g class="legL"><rect x="-14" y="100" width="10" height="26" rx="5" fill="#4a3a5a"/><ellipse cx="-9" cy="127" rx="8" ry="4" fill="#7a4a3a"/></g><g class="legR"><rect x="4" y="100" width="10" height="26" rx="5" fill="#4a3a5a"/><ellipse cx="9" cy="127" rx="8" ry="4" fill="#7a4a3a"/></g>`;
+    const arms = opts.egg ? `<path d="M-20 64 Q-26 80 -8 80" stroke="#FFE0C8" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M20 64 Q26 80 8 80" stroke="#FFE0C8" stroke-width="8" fill="none" stroke-linecap="round"/>`
+      : `<g class="armL"><path d="M-20 62 Q-30 78 -26 92" stroke="#FFE0C8" stroke-width="8" fill="none" stroke-linecap="round"/></g><g class="armR"><path d="M20 62 Q30 78 26 92" stroke="#FFE0C8" stroke-width="8" fill="none" stroke-linecap="round"/></g>`;
+    return `<g class="girl">
+      ${legs}
+      <g class="pony"><path d="M22 10 Q48 14 46 40 Q44 58 34 66 Q38 44 26 26Z" fill="#1E1A22"/><circle cx="25" cy="14" r="5" fill="#E8556A"/></g>
+      <rect x="-22" y="56" width="44" height="50" rx="18" fill="#6CC070"/><path d="M-16 60 q16 12 32 0" stroke="#F2C230" stroke-width="6" fill="none" stroke-linecap="round"/>
+      ${arms}${egg}
+      <circle cx="0" cy="28" r="30" fill="#FFE0C8" stroke="#8a6a5a" stroke-width="1.5"/>
+      <path d="M-31 26 Q-32 -6 0 -4 Q30 -6 31 22 Q26 6 10 8 Q2 2 -4 10 Q-14 4 -22 12 Q-26 18 -31 26Z" fill="#1E1A22"/>
+      <path d="M-4 10 Q-2 2 6 0" stroke="#3a3440" stroke-width="1.5" fill="none"/>
+      <ellipse cx="-11" cy="31" rx="4" ry="5" fill="#2a2030"/><ellipse cx="11" cy="31" rx="4" ry="5" fill="#2a2030"/><circle cx="-9.5" cy="29" r="1.5" fill="#fff"/><circle cx="12.5" cy="29" r="1.5" fill="#fff"/>
+      <ellipse cx="-19" cy="40" rx="5" ry="3" fill="#FF8FA0" opacity=".6"/><ellipse cx="19" cy="40" rx="5" ry="3" fill="#FF8FA0" opacity=".6"/>
+      ${opts.wow ? `<ellipse cx="0" cy="45" rx="4" ry="5" fill="#8a3a3a"/>` : `<path d="M-6 44 q6 6 12 0" stroke="#2a2030" stroke-width="2" fill="none" stroke-linecap="round"/>`}
+    </g>`;
+  }
+  const STORY_SVG = `<svg class="story-svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">`;
+  const WOODS = `<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A6BB0"/><stop offset="1" stop-color="#FFB38A"/></linearGradient></defs>
+    <rect width="400" height="240" fill="url(#dusk)"/><circle cx="330" cy="50" r="18" fill="#FFF3C8" opacity=".9"/>
+    <g fill="#4E4A7A" opacity=".7"><path d="M10 180 L40 70 L70 180Z"/><path d="M90 180 L130 50 L170 180Z"/><path d="M230 180 L262 80 L294 180Z"/><path d="M330 180 L365 60 L400 180Z"/></g>
+    <rect x="0" y="176" width="400" height="64" fill="#5D8A5A"/><path d="M0 214 Q200 190 400 214 V240 H0Z" fill="#C9A77A"/>`;
+  const STORY = [
+    { cap: "One misty evening, Skylar was walking home through the woods.",
+      svg: () => STORY_SVG + WOODS + `<g class="st-walk"><g transform="translate(0 70) scale(.85)">${girl()}</g></g></svg>` },
+    { cap: "Under the old oak tree, something was glowing…",
+      svg: () => STORY_SVG + WOODS + `<rect x="290" y="80" width="22" height="110" fill="#5A3F33"/><circle cx="300" cy="78" r="48" fill="#3F6B4A"/><circle cx="270" cy="100" r="28" fill="#3F6B4A"/>
+        <circle class="st-glow" cx="302" cy="190" r="26" fill="#FFF3A0" opacity=".6"/><g class="st-egg" transform="translate(302 186) scale(.28)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
+        <g transform="translate(130 70) scale(.85)">${girl({ wow: true })}</g><text class="st-pop" x="150" y="62" font-size="34" font-weight="800" fill="#FFE07A" stroke="#8a6a5a" stroke-width="1.5" font-family="sans-serif">!</text></svg>` },
+    { cap: "A mysterious egg, all alone. \"Are you lost, little one?\"",
+      svg: () => STORY_SVG + `<rect width="400" height="240" fill="#3F5A6E"/><circle cx="200" cy="130" r="110" fill="#FFF3A0" opacity=".18"/><circle cx="200" cy="130" r="70" fill="#FFF3A0" opacity=".2"/>
+        <g class="st-zoom"><g transform="translate(200 54) scale(1.25)">${girl({ egg: true, kneel: true })}</g></g>
+        <g class="st-spark" fill="#FFE07A"><path d="M110 80 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z"/><path d="M290 70 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2z"/><path d="M300 170 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z"/></g></svg>` },
+    { cap: "She wrapped it in her scarf and carried it carefully home.",
+      svg: () => STORY_SVG + `<rect width="400" height="240" fill="#2E3560"/><circle cx="70" cy="46" r="20" fill="#FFF6D0"/><circle cx="78" cy="40" r="20" fill="#2E3560"/>
+        <g fill="#fff"><circle cx="150" cy="30" r="1.6"/><circle cx="220" cy="50" r="1.2"/><circle cx="300" cy="24" r="1.6"/><circle cx="360" cy="60" r="1.2"/><circle cx="120" cy="70" r="1"/></g>
+        <g class="st-house"><rect x="290" y="120" width="90" height="70" fill="#F5E1C8"/><path d="M282 124 L335 86 L388 124Z" fill="#E86A6A"/><rect x="306" y="140" width="22" height="20" fill="#FFD27A"/><rect x="342" y="150" width="20" height="40" rx="8" fill="#A87C58"/></g>
+        <rect x="0" y="186" width="400" height="54" fill="#3E6A4A"/><path d="M0 222 Q200 200 400 222 V240 H0Z" fill="#8a7a6a"/>
+        <g class="st-walk2"><g transform="translate(0 76) scale(.8)">${girl({ egg: true })}</g></g></svg>` },
+    { cap: "\"I'll look after you until you find your true form.\"",
+      svg: () => STORY_SVG + `<rect width="400" height="240" fill="#C9A27E"/><rect width="400" height="150" fill="#B48A66" opacity=".35"/>
+        <rect x="40" y="26" width="80" height="60" rx="8" fill="#2E3560" stroke="#8a6a5a" stroke-width="4"/><circle cx="96" cy="44" r="8" fill="#FFF6D0"/>
+        <line x1="320" y1="0" x2="320" y2="30" stroke="#6b4a3a" stroke-width="2"/><path d="M298 30 h44 l-8 20 h-28z" fill="#F2C230"/><circle class="st-glow" cx="320" cy="56" r="20" fill="#FFF3A0" opacity=".7"/>
+        <rect x="0" y="176" width="400" height="64" fill="#A87C58"/><ellipse cx="250" cy="204" rx="70" ry="18" fill="#D9B56A"/>
+        <g class="st-egg" transform="translate(250 188) scale(.36)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
+        <g transform="translate(120 66) scale(.85)">${girl()}</g>
+        <g class="st-hearts" fill="#FF8FA0"><path d="M200 120 c-6 -8 -16 0 0 12 c16 -12 6 -20 0 -12z"/><path d="M290 110 c-4 -6 -12 0 0 9 c12 -9 4 -15 0 -9z"/></g>
+        <text class="st-title" x="200" y="226" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" stroke="#6b4a3a" stroke-width="3" paint-order="stroke" font-family="sans-serif">Skylar's Wonder Creatures</text></svg>` }
+  ];
+  function storyIntro(onDone) {
+    let i = 0, timer = null, ended = false;
+    A.setScene("story");
+    const close = openOverlay(`<div class="story-frame"><div id="storyStage" class="story-stage"></div><p id="storyCap" class="story-cap"></p></div>
+      <div id="storyDots" class="story-dots">${STORY.map(() => "<i></i>").join("")}</div>
+      <div class="btn-row"><button id="storySkip" class="btn">Skip</button><button id="storyNext" class="btn primary">Next</button></div>`, () => {
+      ended = true; clearTimeout(timer); renderedKey = ""; if (onDone) onDone();
+    }, "story");
+    function show() {
+      clearTimeout(timer);
+      const st = document.getElementById("storyStage"); if (!st || ended) return;
+      st.innerHTML = STORY[i].svg(); st.classList.remove("fade"); void st.offsetWidth; st.classList.add("fade");
+      document.getElementById("storyCap").textContent = STORY[i].cap;
+      document.querySelectorAll("#storyDots i").forEach((d, k) => d.classList.toggle("on", k <= i));
+      const last = i === STORY.length - 1;
+      const nb = document.getElementById("storyNext"); nb.textContent = last ? "Start caring" : "Next";
+      if (i === 1) A.play("sparkle"); if (i === 2) A.play("hatch");
+      if (!last) timer = setTimeout(() => { i++; show(); }, 4200);
+    }
+    document.getElementById("storyNext").addEventListener("click", () => { if (i < STORY.length - 1) { i++; show(); } else close(); });
+    document.getElementById("storySkip").addEventListener("click", () => close());
+    show();
+  }
+
   function intro() {
-    openOverlay(`${SKYLAR_SVG}
-      <h2 style="margin-top:10px">Welcome to the sanctuary</h2>
-      <p>This is Skylar, a young keeper at a quiet sanctuary where lost eggs are brought to be cared for.</p>
-      <p>Each egg holds a creature that hasn't found its true form yet. The care you give helps it grow into who it's meant to be.</p>
-      <p><b>A lost egg has just arrived.</b> "${state.pet.note}"</p>
-      <div class="btn-row"><button class="btn primary" data-close>Meet the egg</button></div>`, () => { state.introSeen = true; save(); });
+    storyIntro(() => { state.introSeen = true; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
   }
 
   // ---------- Wandering ----------
   function wander() {
     const p = state.pet; const wrap = $("petWrap");
     if (p.stage === "egg" || p.stage === "gone" || p.asleep || busy) { if (p.stage === "egg") wrap.style.left = "50%"; return; }
+    const tr = P.traitsFor(p.id);
     const cur = parseFloat(wrap.style.left || "50");
-    const next = 25 + Math.random() * 50;
+    if (p.sick) { // shuffles slowly, only now and then
+      if (Math.random() < 0.4) { const next = Math.max(30, Math.min(70, cur + (Math.random() - 0.5) * 16)); $("pet").classList.toggle("flip", next < cur); wrap.style.left = next + "%"; }
+      return;
+    }
+    if (tr.speed < 1 && Math.random() < 0.4) return; // slow ones rest more
+    const range = tr.speed > 1 ? 60 : 50;
+    const next = 50 - range / 2 + Math.random() * range;
     $("pet").classList.toggle("flip", next < cur);
     wrap.style.left = next + "%";
+    if (Math.random() < 0.12 * tr.jump) setTimeout(() => { if (!busy) petAnim("act-hop", 950); }, 600);
   }
 
   // ---------- Debug tools (open the game with ?debug=1) ----------
@@ -605,6 +794,7 @@
   window.addEventListener("pagehide", save);
 
   // Start
+  $("credit").textContent = `Created by ShelGeek · Version ${VERSION}`;
   buildMeters();
   A.set(state.sound);
   const awayGap = now() - (state.lastTick || now());

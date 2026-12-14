@@ -112,33 +112,78 @@
     hatch() { const t = now(); noise(t, 0.08, 0.4, "highpass", 2000); noise(t + 0.15, 0.08, 0.4, "highpass", 2000); [523, 659, 784, 1047].forEach((f, i) => tone(f, t + 0.35 + i * 0.12, 0.35, "triangle", 0.2)); tone(1319, t + 0.85, 0.6, "sine", 0.15); },
     fanfare() { const t = now(); const n = [392, 523, 659, 784, 659, 784, 1047]; const d = [0.15, 0.15, 0.15, 0.3, 0.12, 0.12, 0.6]; let x = t; n.forEach((f, i) => { tone(f, x, d[i] + 0.1, "square", 0.08); tone(f / 2, x, d[i] + 0.1, "triangle", 0.12); x += d[i]; }); },
     cardflip() { const t = now(); noise(t, 0.12, 0.25, "bandpass", 3000, null, 3); tone(1047, t + 0.12, 0.25, "sine", 0.15); tone(1568, t + 0.2, 0.3, "sine", 0.12); },
+    evoBuild() { // about 5.5 s: drum roll that speeds up, rising chord, low rumble
+      const t = now(), len = 5.5;
+      let x = t, gap = 0.22;
+      while (x < t + len) { noise(x, 0.06, 0.18 + 0.3 * (x - t) / len, "bandpass", 300 + 500 * (x - t) / len, null, 1.5); x += gap; gap = Math.max(0.035, gap * 0.93); }
+      const o = tone(55, t, len, "sawtooth", 0.08, null, 110);
+      [0, 3, 7].forEach((st, i) => {
+        const v = tone(hz(-12 + st), t + 0.6, len - 0.6, "square", 0.04, null, hz(12 + st));
+        const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 9 + i; lg.gain.value = 6; lfo.connect(lg); lg.connect(v.frequency); lfo.start(t); lfo.stop(t + len);
+      });
+      return o;
+    },
+    evoReveal() { // big flash chord, cymbal and a triumphant run
+      const t = now();
+      noise(t, 1.6, 0.35, "highpass", 5000);
+      [-12, -5, 0, 4, 7, 12].forEach(st => tone(hz(st), t, 1.8, "triangle", 0.1));
+      const run = [0, 4, 7, 12, 7, 12, 16, 19], d = 0.11;
+      run.forEach((st, i) => { tone(hz(st), t + 0.5 + i * d, d * 1.8, "square", 0.07); tone(hz(st - 12), t + 0.5 + i * d, d * 1.8, "triangle", 0.1); });
+      tone(hz(24), t + 0.5 + run.length * d, 1.2, "sine", 0.12);
+      [0, 4, 7].forEach(st => tone(hz(st + 12), t + 0.5 + run.length * d, 1.4, "triangle", 0.08));
+    },
+    whoosh() { const t = now(); const f = noise(t, 0.6, 0.25, "bandpass", 400, null, 2); f.frequency.exponentialRampToValueAtTime(3000, t + 0.6); },
+    buzz() { const t = now(); const o = tone(220, t, 0.5, "sawtooth", 0.025, null, 260); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 30; lg.gain.value = 15; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 0.55); },
     goodbye() { const t = now(); [659, 587, 523, 392].forEach((f, i) => tone(f, t + i * 0.25, 0.4, "triangle", 0.15)); }
   };
   function play(name) { if (!ok()) return; try { SFX[name] && SFX[name](); } catch (e) { /* ignore */ } }
 
-  // ---- music by scene (original melodies; note numbers are semitones from A4) ----
-  const SONGS = {
-    nest: { tempo: 66, wave: "sine", bass: "triangle", melody: [0, 4, 7, 4, 2, 5, 9, 5, 0, 4, 7, 12, 11, 7, 4, null], chords: [-12, -7, -12, -10] },         // soft lullaby
-    garden: { tempo: 112, wave: "triangle", bass: "triangle", melody: [7, 9, 11, 7, 12, 11, 9, 7, 4, 7, 9, 4, 2, 4, 7, null], chords: [-5, -10, -8, -12] },  // cheerful tune
-    forest: { tempo: 84, wave: "triangle", bass: "sine", melody: [0, 3, 7, 10, 7, 3, 5, 8, 12, 8, 5, 3, 2, 3, 0, null], chords: [-12, -16, -9, -14] },    // gentle woodland
-    sky: { tempo: 76, wave: "sine", bass: "sine", melody: [12, 16, 19, 23, 21, 19, 16, 14, 12, 14, 16, 19, 16, 14, 11, null], chords: [-9, -5, -7, -12] } // airy, magical
+  // ---- music by family and stage (original melodies; note numbers are semitones from A4) ----
+  const THEMES = {
+    nest: { tempo: 66, wave: "sine", bass: "triangle", melody: [0, 4, 7, 4, 2, 5, 9, 5, 0, 4, 7, 12, 11, 7, 4, null], chords: [-12, -7, -12, -10] },                 // soft lullaby
+    story: { tempo: 72, wave: "triangle", bass: "sine", melody: [4, 7, 9, 7, 4, 2, 0, null, 2, 4, 7, 4, 9, 7, 4, null], chords: [-12, -15, -10, -8], bell: true }, // storybook tune
+    fire: { tempo: 118, wave: "triangle", bass: "triangle", melody: [0, 4, 7, 9, 7, 4, 2, 4, 7, 9, 12, 9, 7, 4, 0, null], chords: [-12, -7, -10, -5], drum: true },  // bouncy, warm
+    ice: { tempo: 92, wave: "sine", bass: "sine", melody: [12, 7, 3, 7, 12, 15, 14, 10, 7, 10, 14, 12, 10, 7, 3, null], chords: [-9, -14, -11, -16], bell: true }, // music box
+    spark: { tempo: 136, wave: "square", bass: "triangle", melody: [0, 7, 12, 7, 4, 11, 16, 11, 2, 9, 14, 9, 5, 12, 17, null], chords: [-12, -8, -10, -7], drum: true, quiet: true } // fizzy arpeggios
   };
+  const STAGE_FEEL = { rookie: { shift: 0, speed: 1 }, champ: { shift: -2, speed: 0.92, pad: true }, ult: { shift: 3, speed: 0.85, pad: true, bell: true } };
+  function getSong(name) {
+    if (THEMES[name]) return THEMES[name];
+    const [fam, stage] = name.split("-");
+    const th = THEMES[fam] || THEMES.nest, f = STAGE_FEEL[stage] || STAGE_FEEL.rookie;
+    return Object.assign({}, th, { tempo: th.tempo * f.speed, shift: f.shift, pad: f.pad, bell: th.bell || f.bell });
+  }
   const hz = n => 440 * Math.pow(2, n / 12);
   function scheduler() {
     if (!ctx || !musicOn || !currentSong) return;
-    const song = SONGS[currentSong];
-    const beat = 60 / song.tempo / 2;
+    const song = getSong(currentSong);
+    const beat = 60 / song.tempo / 2, sh = song.shift || 0;
     while (nextNoteTime < ctx.currentTime + 0.3) {
       const i = songPos % song.melody.length;
       const n = song.melody[i];
-      if (n !== null) tone(hz(n), nextNoteTime, beat * 1.6, song.wave, 0.18, musicBus);
+      if (n !== null) {
+        tone(hz(n + sh), nextNoteTime, beat * 1.6, song.wave, song.quiet ? 0.09 : 0.18, musicBus);
+        if (song.bell && i % 2 === 0) tone(hz(n + sh + 12), nextNoteTime, beat * 2.5, "sine", 0.05, musicBus);
+      }
       if (i % 4 === 0) {
-        const c = song.chords[(Math.floor(i / 4)) % song.chords.length];
+        const c = song.chords[(Math.floor(i / 4)) % song.chords.length] + sh;
         tone(hz(c), nextNoteTime, beat * 3.8, song.bass, 0.16, musicBus);
         tone(hz(c + 7), nextNoteTime, beat * 3.8, "sine", 0.07, musicBus);
+        if (song.pad) tone(hz(c + 16), nextNoteTime, beat * 3.9, "sine", 0.04, musicBus);
+      }
+      if (song.drum) {
+        if (i % 4 === 0) tone(110, nextNoteTime, 0.12, "sine", 0.22, musicBus, 50);
+        if (i % 4 === 2) noise(nextNoteTime, 0.05, 0.08, "highpass", 6000, musicBus);
       }
       nextNoteTime += beat; songPos++;
     }
+  }
+  function duck(on) {
+    if (!ctx || !musicBus) return;
+    const t = ctx.currentTime;
+    musicBus.gain.cancelScheduledValues(t);
+    musicBus.gain.setValueAtTime(musicBus.gain.value, t);
+    musicBus.gain.linearRampToValueAtTime(on ? 0.0001 : settings.music * 0.35, t + (on ? 0.4 : 1.2));
   }
   function startMusic(name) {
     currentSong = name;
@@ -157,5 +202,5 @@
     if (settings.on) startMusic(name);
   }
 
-  root.SWC_AUDIO = { set, play, voice, setScene, settings };
+  root.SWC_AUDIO = { set, play, voice, setScene, duck, settings };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -25,6 +25,7 @@
 
     <section id="scene" class="scene" aria-live="polite">
       <div id="sceneBg" class="scene-bg"></div>
+      <div id="weather" class="weather"></div>
       <div id="poops" class="poops"></div>
       <div id="petWrap" class="pet-wrap">
         <div id="bubble" class="bubble hidden"></div>
@@ -41,6 +42,7 @@
         <span id="petStage" class="pet-stage"></span>
         <span id="sickBadge" class="sick-badge hidden">Unwell</span>
       </div>
+      <div id="traitRow" class="trait-row hidden"></div>
       <div id="growthRow" class="growth-row">
         <span class="growth-label">Growth</span>
         <div class="bar"><div id="growthBar" class="bar-fill growth"></div></div>
@@ -53,7 +55,12 @@
 
     <p id="skylar" class="skylar"><span class="who">Skylar:</span> <span id="skylarText"></span></p>
     <div id="debug" class="debug hidden"></div>
+    <footer id="credit" class="credit"></footer>
   </div>
+
+  <!-- Choice menu for Feed, Play and Clean -->
+  <div id="choiceBack" class="choice-back hidden"></div>
+  <div id="choices" class="choices hidden" role="dialog" aria-label="Choose"></div>
 
   <!-- Overlays -->
   <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">

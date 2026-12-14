@@ -240,6 +240,21 @@
       o.push(`<g class="eye">${eyes.join("")}</g>`);
     }
     o.push(`<g class="eyec">${closed.join("")}</g>`);
+    // Sick face (shown only while unwell): droopy tired eyes, wobbly mouth, green cheeks and a sweat drop
+    {
+      const sk = [];
+      const xs = has("oneeye") ? [hx] : [hx - hrx * 0.38, hx + hrx * 0.38];
+      for (const ex of xs) {
+        sk.push(`<path d="M${f1(ex - 3.8 * es)} ${f1(ey - 0.5 * es)} q${f1(3.8 * es)} ${f1(-2.2 * es)} ${f1(7.6 * es)} 0" fill="none" stroke="${DARK}" stroke-width="1.5" stroke-linecap="round"/>`);
+        sk.push(`<path d="M${f1(ex - 3 * es)} ${f1(ey + 1.6 * es)} q${f1(3 * es)} ${f1(1.6 * es)} ${f1(6 * es)} 0" fill="none" stroke="#8fa3c8" stroke-width="1" stroke-linecap="round"/>`);
+      }
+      for (const d of [-1, 1]) sk.push(E(hx + d * hrx * 0.62, ey + 5 * es, 3.6 * es, 2.2 * es, "#9ED68C", 'fill-opacity="0.75"'));
+      const m = 1.5 * es;
+      sk.push(`<path d="M${f1(hx - 3 * m)} ${f1(ey + 6 * es)} q${f1(m)} ${f1(-m)} ${f1(2 * m)} 0 q${f1(m)} ${f1(m)} ${f1(2 * m)} 0 q${f1(m)} ${f1(-m)} ${f1(2 * m)} 0" fill="none" stroke="${DARK}" stroke-width="1" stroke-linecap="round"/>`);
+      const sx = hx + hrx * 0.85, sy = hy - hry * 0.45;
+      sk.push(`<path class="sweat" d="M${f1(sx)} ${f1(sy - 4 * s)} q${f1(3 * s)} ${f1(4 * s)} 0 ${f1(6 * s)} q${f1(-3 * s)} ${f1(-2 * s)} 0 ${f1(-6 * s)}Z" fill="#9FD4F5" stroke="#5aa6d8" stroke-width="0.5"/>`);
+      o.push(`<g class="sickface">${sk.join("")}</g>`);
+    }
     if (has("bird", "griffin")) o.push(`<polygon points="${f1(hx - 3 * s)},${f1(ey + 4 * s)} ${f1(hx + 3 * s)},${f1(ey + 4 * s)} ${f1(hx)},${f1(ey + 8.5 * s)}" fill="#F2B030" stroke="#a07a10" stroke-width="0.6"/>`);
     else if (has("mammoth")) o.push(`<path d="M${f1(hx)} ${f1(ey + 4 * s)} q${f1(-1 * s)} ${f1(10 * s)} ${f1(-6 * s)} ${f1(12 * s)}" fill="none" stroke="${main}" stroke-width="${f1(5 * s)}" stroke-linecap="round"/>`);
     else {
@@ -260,7 +275,7 @@
     return o.join("");
   }
 
-  const STYLE = '<style>.o{stroke:#8a6a5a;stroke-width:0.9}.eyec{display:none}</style>';
+  const STYLE = '<style>.o{stroke:#8a6a5a;stroke-width:0.9}.eyec{display:none}.sickface{display:none}</style>';
 
   // Full SVG for one pet. All stages share one viewBox so stage sizes stay true.
   function petSVG(id, opts) {
@@ -284,7 +299,49 @@
       ${cracks}</svg>`;
   }
 
-  const api = { SOFT, FAMILY_NAME, FAMILY_DESC, PETS, ORDER, ROOKIE_OF, hintFor, petSVG, eggSVG, critter };
+  // ---------- Personalities (from champion stage on) ----------
+  // Each champion and ultimate has its own habits: how fast it gets hungry, tired, dirty or bored,
+  // how often it poops, how fast it moves and how much it jumps. Built from its branch and family.
+  const TRAIT_TEXT = {
+    hungry: "Big appetite", nibbler: "Small eater", sleepy: "Sleepy head", lively: "Full of beans",
+    messy: "Messy", tidy: "Tidy", clingy: "Loves company", easy: "Easy-going",
+    poopy: "Poops a lot", regular: "Rarely poops", speedy: "Speedy", slow: "Takes its time",
+    bouncy: "Jumps a lot", calm: "Rarely jumps"
+  };
+  const BRANCH_TRAITS = {
+    playful: ["lively", "speedy", "bouncy", "hungry"], hearty: ["hungry", "poopy", "messy", "slow"], gentle: ["sleepy", "tidy", "calm", "nibbler"],
+    noble: ["tidy", "easy", "regular", "calm"], rogue: ["hungry", "messy", "poopy", "speedy"], mystic: ["sleepy", "nibbler", "slow", "clingy"]
+  };
+  const FAMILY_TRAIT = { fire: ["hungry", "bouncy", "lively"], ice: ["calm", "nibbler", "tidy"], spark: ["speedy", "lively", "bouncy"] };
+  const OPPOSITE = { hungry: "nibbler", nibbler: "hungry", sleepy: "lively", lively: "sleepy", messy: "tidy", tidy: "messy", clingy: "easy", easy: "clingy", poopy: "regular", regular: "poopy", speedy: "slow", slow: "speedy", bouncy: "calm", calm: "bouncy" };
+  function traitsFor(id) {
+    const p = PETS[id];
+    const t = { hunger: 1, energy: 1, hygiene: 1, happy: 1, poopEvery: 2, speed: 1, jump: 1, keys: [], labels: [] };
+    if (!p || p.stage === "rookie") return t;
+    // a stable pick for each pet: two from its branch, one from its family that doesn't clash
+    let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const pool = BRANCH_TRAITS[p.branch].slice();
+    const keys = [];
+    keys.push(pool.splice(h % pool.length, 1)[0]);
+    keys.push(pool.splice((h >> 3) % pool.length, 1)[0]);
+    const fl = FAMILY_TRAIT[p.family], off = (h >> 5) % fl.length;
+    const fam = fl.map((_, i) => fl[(i + off) % fl.length]).find(k => !keys.includes(k) && !keys.includes(OPPOSITE[k]));
+    if (fam) keys.push(fam);
+    const strong = p.stage === "ult" ? 1.25 : 1; // ultimates show their habits more
+    for (const k of keys) {
+      if (k === "hungry") t.hunger *= 1.4 * strong; if (k === "nibbler") t.hunger *= 0.7 / strong;
+      if (k === "sleepy") t.energy *= 1.4 * strong; if (k === "lively") t.energy *= 0.7 / strong;
+      if (k === "messy") t.hygiene *= 1.4 * strong; if (k === "tidy") t.hygiene *= 0.7 / strong;
+      if (k === "clingy") t.happy *= 1.4 * strong; if (k === "easy") t.happy *= 0.7 / strong;
+      if (k === "poopy") t.poopEvery = 1; if (k === "regular") t.poopEvery = 3;
+      if (k === "speedy") t.speed = 1.8; if (k === "slow") t.speed = 0.55;
+      if (k === "bouncy") t.jump = 2.5; if (k === "calm") t.jump = 0.3;
+    }
+    t.keys = keys; t.labels = keys.map(k => TRAIT_TEXT[k]);
+    return t;
+  }
+
+  const api = { SOFT, FAMILY_NAME, FAMILY_DESC, PETS, ORDER, ROOKIE_OF, hintFor, petSVG, eggSVG, critter, traitsFor, TRAIT_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_PETS = api;
 })(typeof window !== "undefined" ? window : globalThis);

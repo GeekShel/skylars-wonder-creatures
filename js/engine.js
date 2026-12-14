@@ -8,7 +8,7 @@
     EGG_MS: 60 * 1000,                 // egg hatches after about a minute
     DECAY_PER_H: { hunger: 6, happy: 5, hygiene: 4, energy: 4 },
     SLEEP_DECAY_FACTOR: 0.5,           // other meters drop slower while asleep
-    SLEEP_ENERGY_PER_MIN: 6,           // energy refills while asleep
+    SLEEP_ENERGY_PER_MIN: 50,          // energy refills fully within 2 minutes of sleep
     POOP_HYGIENE_PER_H: 3,             // each poop left lowers hygiene faster
     POOP_DELAY_MS: [3 * MIN, 6 * MIN], // poop appears a few minutes after every second meal
     POOP_LATE_MS: 1 * HOUR,            // poop left this long = care mistake + sickness
@@ -137,12 +137,19 @@
   // ---------- Time passing ----------
   function anyEmpty(p) { return METERS.some(m => p.meters[m] <= 0); }
 
+  const traitCache = {};
+  function traits(p) {
+    if (!p.id) return P.traitsFor("");
+    return traitCache[p.id] || (traitCache[p.id] = P.traitsFor(p.id));
+  }
+
   function step(state, t, dt, ev) {
     const p = state.pet;
     const h = dt / HOUR;
-    // meters
+    const tr = traits(p);
+    // meters (each pet's habits change how fast they drop)
     for (const m of METERS) {
-      let d = CFG.DECAY_PER_H[m] * h;
+      let d = CFG.DECAY_PER_H[m] * tr[m] * h;
       if (p.asleep) d *= (m === "energy" ? 0 : CFG.SLEEP_DECAY_FACTOR);
       p.meters[m] = clamp(p.meters[m] - d);
     }
@@ -264,7 +271,7 @@
         if (m.hunger >= 90) { res.msg = "It turns its head away. It's full!"; res.refuse = true; return res; }
         m.hunger = clamp(m.hunger + 25);
         p.meals++;
-        if (p.meals % 2 === 0 && !p.poopAt) p.poopAt = now + CFG.POOP_DELAY_MS[0] + CFG.rng() * (CFG.POOP_DELAY_MS[1] - CFG.POOP_DELAY_MS[0]);
+        if (p.meals % traits(p).poopEvery === 0 && !p.poopAt) p.poopAt = now + CFG.POOP_DELAY_MS[0] + CFG.rng() * (CFG.POOP_DELAY_MS[1] - CFG.POOP_DELAY_MS[0]);
         if (action === "feedBerry") { m.happy = clamp(m.happy + 3); st.playful += 2; p.champ.berries++; res.msg = "Chomp! A sweet berry treat."; }
         else { m.energy = clamp(m.energy + 3); st.hearty += 3; p.champ.meat++; res.msg = "Munch! A hearty meat meal."; }
         break;
@@ -337,7 +344,7 @@
     state.lastTick = now;
   }
 
-  const api = { CFG, METERS, MIN, HOUR, newGame, load, tick, act, startNewEgg, neglectLevel, ultScores, pickChampion, pickUltimate, EGG_NOTES };
+  const api = { CFG, METERS, MIN, HOUR, traits, newGame, load, tick, act, startNewEgg, neglectLevel, ultScores, pickChampion, pickUltimate, EGG_NOTES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_ENGINE = api;
 })(typeof window !== "undefined" ? window : globalThis);
