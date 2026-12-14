@@ -4,19 +4,28 @@
   const P = window.SWC_PETS, G = window.SWC_ENGINE, A = window.SWC_AUDIO;
   const SAVE_KEY = "swc-save-v1";
   const $ = (id) => document.getElementById(id);
-  const params = new URLSearchParams(location.search);
-  const DEBUG = params.has("debug");
+  // Storage can be missing or blocked (private mode, some embedded viewers): never let it break the game.
+  const store = {
+    get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* blocked */ } },
+    del(k) { try { window.localStorage.removeItem(k); } catch (e) { /* blocked */ } }
+  };
+  // Test tools: ?debug=1, #test, or the switch in Settings.
+  let DEBUG = false;
+  try { DEBUG = new URLSearchParams(location.search).has("debug") || location.hash === "#test"; } catch (e) { /* ignore */ }
+  if (store.get("swc-test-mode") === "1") DEBUG = true;
 
-  // Clock (debug mode can move time forward)
+  // Clock (test tools can move time forward)
   let timeOffset = 0;
-  if (DEBUG) timeOffset = Number(localStorage.getItem("swc-debug-offset") || 0);
+  // Keep any skipped time even after test tools are switched off, so the clock never runs backwards.
+  timeOffset = Number(store.get("swc-debug-offset") || 0) || 0;
   const now = () => Date.now() + timeOffset;
 
   let state;
-  const loaded = localStorage.getItem(SAVE_KEY);
+  const loaded = store.get(SAVE_KEY);
   state = G.load(loaded, now());
   const firstVisit = !loaded;
-  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } }
+  function save() { try { store.set(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } }
 
   // ---------- Scenes ----------
   const SCENE_OF = { egg: "nest", rookie: "garden", champ: "forest", ult: "sky", gone: "nest" };
@@ -515,11 +524,17 @@
       <div class="set-row"><label for="sMusic">Music volume</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}"></div>
       <div class="set-row"><label for="sSfx">Effects volume</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}"></div>
       <div class="set-row"><span>Start again with a new egg</span><button id="sEgg" class="btn">New egg</button></div>
+      <div class="set-row"><span>Test tools (skip time, hatch now)</span><button id="sTest" class="btn">${DEBUG ? "On" : "Off"}</button></div>
       <p style="font-size:.85rem;color:#8a6a5a">Skylar's Wonder Creatures is free, with no ads. Your game is saved on this device only. All creatures, pictures, music and sounds are original.</p>
       <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`);
     document.getElementById("sOn").addEventListener("click", (e) => { s.on = !s.on; A.set(s); save(); e.target.textContent = s.on ? "On 🔊" : "Off 🔇"; if (s.on) A.play("sparkle"); render(); });
     document.getElementById("sMusic").addEventListener("input", (e) => { s.music = +e.target.value; A.set(s); save(); });
     document.getElementById("sSfx").addEventListener("input", (e) => { s.sfx = +e.target.value; A.set(s); save(); A.play("pop"); });
+    document.getElementById("sTest").addEventListener("click", (e) => {
+      DEBUG = !DEBUG; store.set("swc-test-mode", DEBUG ? "1" : "0"); e.target.textContent = DEBUG ? "On" : "Off";
+      if (!DEBUG) $("debug").classList.add("hidden");
+      render(); toast(DEBUG ? "Test tools are under the buttons." : "Test tools hidden.");
+    });
     document.getElementById("sEgg").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; confirmNewEgg(); });
   }
 
@@ -552,14 +567,19 @@
         ["+50 growth", () => { state.pet.growth += 50; const r = G.act(state, "pet", {}, now()); handleEvents(r.events); save(); render(); }],
         ["Catch cold", () => { if (state.pet.stage !== "egg") { state.pet.sick = { kind: "cold", since: now(), medicated: false }; save(); render(); } }],
         ["Unlock all cards", () => { P.ORDER.forEach(id => { if (!state.collection[id]) state.collection[id] = new Date(now()).toISOString(); }); save(); }],
-        ["Reset all", () => { if (confirm("Wipe the save?")) { localStorage.removeItem(SAVE_KEY); localStorage.removeItem("swc-debug-offset"); location.reload(); } }]];
+        ["Reset all", (e) => {
+          const b = e.currentTarget;
+          if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to wipe"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset all"; }, 4000); return; }
+          store.del(SAVE_KEY); store.del("swc-debug-offset"); timeOffset = 0;
+          state = G.newGame(now()); save(); b.dataset.armed = ""; b.textContent = "Reset all"; render(); toast("Save wiped. A fresh egg is here.");
+        }]];
       for (const [t, f] of btns) { const b = document.createElement("button"); b.textContent = t; b.addEventListener("click", f); box.appendChild(b); }
       const info = document.createElement("div"); info.className = "dbg-info"; info.id = "dbgInfo"; box.appendChild(info);
     }
     const p = state.pet;
     $("dbgInfo").textContent = `stage=${p.stage} id=${p.id} growth=${Math.round(p.growth)} egg=${JSON.stringify(p.eggScores)}\nstyle=${JSON.stringify(p.style)} champ=${JSON.stringify(p.champ)}\nmeters=${JSON.stringify(Object.fromEntries(Object.entries(p.meters).map(([k, v]) => [k, Math.round(v)])))} poops=${p.poops.length} sick=${p.sick ? p.sick.kind : "no"} asleep=${p.asleep}\nult scores=${JSON.stringify(G.ultScores(p))} cards=${Object.keys(state.collection).length}`;
   }
-  function skip(ms) { timeOffset += ms; localStorage.setItem("swc-debug-offset", String(timeOffset)); tickNow(true); }
+  function skip(ms) { timeOffset += ms; store.set("swc-debug-offset", String(timeOffset)); tickNow(true); }
 
   // ---------- Main loop ----------
   function tickNow(showAway) {
