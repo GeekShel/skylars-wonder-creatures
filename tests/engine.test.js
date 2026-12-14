@@ -1,0 +1,165 @@
+// Run with: node tests/engine.test.js
+const assert = require("assert");
+global.SWC_PETS = require("../js/pets.js");
+const G = require("../js/engine.js");
+const P = global.SWC_PETS;
+const { MIN, HOUR } = G;
+let seed = 1; G.CFG.rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+let passed = 0; const times = [];
+function test(name, fn) { try { fn(); passed++; console.log("ok  -", name); } catch (e) { console.log("FAIL-", name, "\n   ", e.message); process.exitCode = 1; } }
+
+function hatchWith(action, opt) {
+  let t = Date.UTC(2026, 11, 15, 2, 0, 0);
+  const s = G.newGame(t);
+  for (let i = 0; i < 5; i++) { t += 5000; G.act(s, action, opt, t); }
+  t += 60000; const ev = G.tick(s, t);
+  return { s, t, ev };
+}
+
+// Care driver: style = playful | hearty | gentle; food = berry | meat | mixed
+function raise(s, t, style, food, untilStage) {
+  let i = 0, feedN = 0;
+  const styleActs = { playful: ["play", "fetchGood"], hearty: ["shower", "play"], gentle: ["groom", "pet"] }[style];
+  for (let n = 0; n < 4000 && s.pet.stage !== untilStage && s.pet.stage !== "gone"; n++) {
+    t += 30 * 1000;
+    const p = s.pet, m = p.meters;
+    let a, opt = {};
+    if (p.asleep) { G.tick(s, t); continue; }
+    if (p.sick) a = "medicine";
+    else if (p.poops.length) a = "clean";
+    else if (m.energy < 25) a = "sleep";
+    else if (style === "hearty" && m.hunger < 90) a = "feedMeat";
+    else if (m.hunger < 60) { a = food === "berry" ? "feedBerry" : food === "meat" ? "feedMeat" : (feedN++ % 2 ? "feedBerry" : "feedMeat"); }
+    else if (m.hygiene < 30) a = "shower";
+    else if (style === "hearty" && m.hygiene < 50) a = "shower";
+    else if (style === "hearty") a = "play";
+    else { a = styleActs[i++ % 2]; }
+    if (a === "fetchGood") { a = "fetch"; opt = { good: true }; }
+    G.act(s, a, opt, t);
+  }
+  return t;
+}
+
+test("all 39 pets exist with unique names", () => {
+  assert.strictEqual(P.ORDER.length, 39);
+  assert.strictEqual(new Set(P.ORDER).size, 39);
+  for (const id of P.ORDER) assert.ok(P.petSVG(id).startsWith("<svg"));
+});
+test("warm baths hatch Toasty", () => { const { s } = hatchWith("eggWarm", { long: true }); assert.strictEqual(s.pet.id, "Toasty"); assert.ok(s.collection.Toasty); });
+test("cool baths hatch Snowbun", () => { const { s } = hatchWith("eggCold", {}); assert.strictEqual(s.pet.id, "Snowbun"); });
+test("hard shaking hatches Zippy", () => { const { s } = hatchWith("eggShake", { hard: true }); assert.strictEqual(s.pet.id, "Zippy"); });
+test("egg does not hatch before a minute", () => {
+  const t = Date.now(); const s = G.newGame(t); G.tick(s, t + 50000); assert.strictEqual(s.pet.stage, "egg");
+  G.tick(s, t + 61000); assert.strictEqual(s.pet.stage, "rookie");
+});
+test("hatch event comes before its card", () => { const { ev } = hatchWith("eggWarm", {}); assert.deepStrictEqual(ev.map(e => e.type), ["hatch", "card"]); });
+
+const expected = {};
+for (const fam of ["fire", "ice", "spark"]) for (const c of P.PETS[P.ROOKIE_OF[fam]].children) expected[fam + ":" + P.PETS[c].branch] = c;
+const eggFor = { fire: ["eggWarm", { long: true }], ice: ["eggCold", { long: true }], spark: ["eggShake", { hard: true }] };
+for (const fam of ["fire", "ice", "spark"]) for (const style of ["playful", "hearty", "gentle"]) {
+  test(`${fam} rookie raised ${style} becomes ${expected[fam + ":" + style]}`, () => {
+    let { s, t } = hatchWith(...eggFor[fam]);
+    const food = style === "playful" ? "berry" : style === "hearty" ? "meat" : "mixed";
+    const t0 = t; t = raise(s, t, style, food, "champ");
+    assert.strictEqual(s.pet.id, expected[fam + ":" + style]);
+    const mins = (t - t0) / MIN;
+    assert.ok(mins > 8 && mins < 60, "took " + mins + " minutes of play"); times.push(["rookie", style, mins]);
+  });
+}
+// all 27 ultimates
+for (const fam of ["fire", "ice", "spark"]) for (const cstyle of ["playful", "hearty", "gentle"]) for (const ubr of ["noble", "rogue", "mystic"]) {
+  const champ = expected[fam + ":" + cstyle];
+  const ult = P.PETS[champ].children.find(c => P.PETS[c].branch === ubr);
+  test(`${champ} raised ${ubr} becomes ${ult}`, () => {
+    let { s, t } = hatchWith(...eggFor[fam]);
+    t = raise(s, t, cstyle, cstyle === "playful" ? "berry" : cstyle === "hearty" ? "meat" : "mixed", "champ");
+    const t0 = t;
+    const plan = { noble: ["playful", "berry"], rogue: ["hearty", "meat"], mystic: ["gentle", "mixed"] }[ubr];
+    t = raise(s, t, plan[0], plan[1], "ult");
+    assert.strictEqual(s.pet.id, ult);
+    assert.ok(s.collection[ult] && s.collection[champ]);
+    const mins = (t - t0) / MIN;
+    times.push(["champ", ubr, mins]); assert.ok(mins > 15 && mins < 120, "took " + mins + " minutes");
+  });
+}
+test("rogue wins with care mistakes even on berries", () => {
+  const p = { champ: { berries: 5, meat: 4, mistakes: 4, playCare: 5, heartyCare: 2, gentleCare: 1 } };
+  assert.strictEqual(G.pickUltimate(p), "rogue");
+});
+test("ties: champion tie goes gentle, ultimate tie goes noble", () => {
+  assert.strictEqual(G.pickChampion({ style: { playful: 4, hearty: 4, gentle: 4 } }), "gentle");
+  assert.strictEqual(G.pickUltimate({ champ: { berries: 0, meat: 0, mistakes: 0, playCare: 0, heartyCare: 0, gentleCare: 0 } }), "mystic");
+  assert.strictEqual(G.pickUltimate({ champ: { berries: 2, meat: 1, mistakes: 0, playCare: 3, heartyCare: 0, gentleCare: 3 } }), "noble");
+});
+test("spam guard gives fewer points for the same action", () => {
+  let { s, t } = hatchWith("eggWarm", {});
+  const pts = [];
+  for (let i = 0; i < 4; i++) { t += 5000; pts.push(G.act(s, "pet", {}, t).points); }
+  assert.ok(pts[0] > pts[1] && pts[1] > pts[2] && pts[2] > pts[3], JSON.stringify(pts));
+});
+test("full pet refuses food", () => {
+  let { s, t } = hatchWith("eggWarm", {}); s.pet.meters.hunger = 95;
+  const r = G.act(s, "feedBerry", {}, t + 1000); assert.strictEqual(r.ok, false);
+});
+test("no growth while a meter is empty or sick", () => {
+  let { s, t } = hatchWith("eggWarm", {});
+  s.pet.meters.energy = 0; t += 1000; let r = G.act(s, "pet", {}, t); assert.strictEqual(r.points, 0);
+  s.pet.meters.energy = 50; s.pet.sick = { kind: "cold", since: t, medicated: false }; t += 1000; r = G.act(s, "groom", {}, t); assert.strictEqual(r.points, 0);
+});
+test("medicine cures a cold in one dose", () => {
+  let { s, t } = hatchWith("eggWarm", {}); s.pet.sick = { kind: "cold", since: t, medicated: false };
+  G.act(s, "medicine", {}, t + 1000); assert.strictEqual(s.pet.sick, null);
+});
+test("empty meter for 2 h makes it sick; needs medicine and the meter filled", () => {
+  let { s, t } = hatchWith("eggWarm", {});
+  s.pet.meters.hunger = 1; t += 30 * MIN; G.tick(s, t); assert.ok(!s.pet.sick);
+  t += 2 * HOUR + MIN; G.tick(s, t); assert.ok(s.pet.sick && s.pet.sick.kind === "neglect");
+  G.act(s, "medicine", {}, t += 1000); assert.ok(s.pet.sick, "still sick until fed");
+  G.act(s, "feedMeat", {}, t += 1000); G.tick(s, t += MIN); assert.strictEqual(s.pet.sick, null);
+});
+test("poop appears after meals and left 1 h is a mistake and sickness", () => {
+  let { s, t } = hatchWith("eggWarm", {}); s.pet.meters.hunger = 20;
+  G.act(s, "feedBerry", {}, t += 1000); G.act(s, "feedBerry", {}, t += 1000);
+  G.tick(s, t += 7 * MIN); assert.strictEqual(s.pet.poops.length, 1);
+  G.tick(s, t += 61 * MIN); assert.ok(s.pet.sick); assert.ok(s.pet.poops[0].late);
+});
+test("random colds happen now and then, at most once a day", () => {
+  let colds = 0, days = 60;
+  let { s, t } = hatchWith("eggWarm", {});
+  for (let d = 0; d < days; d++) {
+    for (let h = 0; h < 24; h++) { t += HOUR; const ev = G.tick(s, t); colds += ev.filter(e => e.type === "sick" && e.kind === "cold").length;
+      s.pet.sick = null; s.pet.lastCare = t; s.pet.asleep = false; for (const m of G.METERS) s.pet.meters[m] = 90; s.pet.poops = []; }
+  }
+  assert.ok(colds >= 8 && colds <= 40, "colds in 60 days: " + colds);
+});
+test("runs away only after 48 h of neglect, with warnings at 24 h and 36 h", () => {
+  let { s, t } = hatchWith("eggCold", {}); const id = s.pet.id; const start = t;
+  G.tick(s, t = start + 23 * HOUR); assert.strictEqual(G.neglectLevel(s, t), 0);
+  G.tick(s, t = start + 25 * HOUR); assert.strictEqual(G.neglectLevel(s, t), 1);
+  G.tick(s, t = start + 37 * HOUR); assert.strictEqual(G.neglectLevel(s, t), 2); assert.notStrictEqual(s.pet.stage, "gone");
+  const ev = G.tick(s, t = start + 49 * HOUR); assert.strictEqual(s.pet.stage, "gone"); assert.ok(ev.some(e => e.type === "runaway"));
+  assert.ok(s.collection[id], "card kept");
+  G.startNewEgg(s, t); assert.strictEqual(s.pet.stage, "egg"); assert.ok(s.collection[id]);
+});
+test("never evolves while away", () => {
+  let { s, t } = hatchWith("eggWarm", {}); s.pet.growth = 150;
+  G.tick(s, t + 5 * HOUR); assert.strictEqual(s.pet.stage, "rookie");
+});
+test("sleeping refills energy and wakes up by itself", () => {
+  let { s, t } = hatchWith("eggWarm", {}); s.pet.meters.energy = 20;
+  G.act(s, "sleep", {}, t += 1000); assert.ok(s.pet.asleep);
+  G.tick(s, t += 45 * MIN); assert.ok(!s.pet.asleep); assert.ok(s.pet.meters.energy >= 95);
+});
+test("save and load keep everything", () => {
+  let { s, t } = hatchWith("eggShake", { hard: true }); G.act(s, "play", {}, t + 1000);
+  const back = G.load(JSON.stringify(s), t + 2000);
+  assert.deepStrictEqual(back, JSON.parse(JSON.stringify(s)));
+  const fresh = G.load("not json", t); assert.strictEqual(fresh.pet.stage, "egg");
+});
+test("away for a night: hungry but not sick", () => {
+  let { s, t } = hatchWith("eggWarm", {}); for (const m of G.METERS) s.pet.meters[m] = 90;
+  G.tick(s, t + 9 * HOUR); assert.ok(!s.pet.sick || s.pet.sick.kind === "cold"); assert.ok(s.pet.meters.hunger < 50 && s.pet.meters.hunger > 0);
+});
+for (const k of ["rookie","champ"]) { const xs = times.filter(x => x[0] === k).map(x => x[2]); if (xs.length) console.log(k, "minutes min/avg/max", Math.min(...xs), (xs.reduce((a,b)=>a+b,0)/xs.length).toFixed(1), Math.max(...xs)); }
+console.log(`\n${passed} passed`);

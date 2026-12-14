@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF6E8">
+  <meta name="description" content="Skylar's Wonder Creatures: a free virtual pet game. Care for a lost egg and help it find its true form.">
+  <title>Skylar's Wonder Creatures</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <h1>Skylar's Wonder Creatures</h1>
+      <div class="top-btns">
+        <button id="btnSound" class="icon-btn" aria-label="Sound on or off" title="Sound">🔇</button>
+        <button id="btnBook" class="icon-btn" aria-label="Keeper's book" title="Keeper's book">📖</button>
+        <button id="btnSettings" class="icon-btn" aria-label="Settings" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden" role="status"></div>
+
+    <section id="scene" class="scene" aria-live="polite">
+      <div id="sceneBg" class="scene-bg"></div>
+      <div id="poops" class="poops"></div>
+      <div id="petWrap" class="pet-wrap">
+        <div id="bubble" class="bubble hidden"></div>
+        <div id="pet" class="pet" role="button" tabindex="0" aria-label="Your pet. Tap to pet it."></div>
+        <div id="zzz" class="zzz hidden">Z<span>z</span><span>z</span></div>
+      </div>
+      <div id="fx" class="fx"></div>
+      <div id="eggInfo" class="egg-info hidden"></div>
+    </section>
+
+    <section class="status">
+      <div class="name-row">
+        <span id="petName" class="pet-name"></span>
+        <span id="petStage" class="pet-stage"></span>
+        <span id="sickBadge" class="sick-badge hidden">Unwell</span>
+      </div>
+      <div id="growthRow" class="growth-row">
+        <span class="growth-label">Growth</span>
+        <div class="bar"><div id="growthBar" class="bar-fill growth"></div></div>
+        <span id="growthText" class="growth-text"></span>
+      </div>
+      <div id="meters" class="meters"></div>
+    </section>
+
+    <section id="actions" class="actions"></section>
+
+    <p id="skylar" class="skylar"><span class="who">Skylar:</span> <span id="skylarText"></span></p>
+    <div id="debug" class="debug hidden"></div>
+  </div>
+
+  <!-- Overlays -->
+  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div id="overlayBox" class="overlay-box"></div>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="js/pets.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
