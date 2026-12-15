@@ -120,7 +120,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Overlays ---------- */
 .overlay { position: fixed; inset: 0; background: rgba(58,42,42,.45); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
-.overlay-box { background: var(--cream); border-radius: 22px; width: 100%; max-width: calc(460px * var(--z, 1)); max-height: 92vh; overflow: auto; padding: calc(16px * var(--z, 1)); box-shadow: 0 10px 30px #0003; }
+.overlay-box { background: var(--cream); border-radius: 22px; width: 100%; max-width: calc(460px * var(--z, 1)); max-height: calc(var(--sh, 100vh) * 0.92); overflow: auto; padding: calc(16px * var(--z, 1)); box-shadow: 0 10px 30px #0003; }
 .overlay-box h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .overlay-box p { margin: 6px 0; line-height: 1.4; }
 .btn { border: none; border-radius: 14px; padding: 10px 16px; background: #fff; box-shadow: 0 3px 0 #e9d6c2; font-weight: 700; }
@@ -128,7 +128,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.danger { background: #e86a6a; color: #fff; box-shadow: 0 3px 0 #b44; }
 .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
 .intro-art { width: 100%; border-radius: 16px; display: block; }
-.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: calc(.9rem * var(--z, 1)); z-index: 60; max-width: 90vw; text-align: center; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: calc(.9rem * var(--z, 1)); z-index: 60; max-width: calc(var(--sw, 100vw) * 0.9); text-align: center; }
 
 /* Keeper's book */
 .book-count { font-weight: 800; }
@@ -485,15 +485,15 @@ html.land .top, html.land .status, html.land #actions, html.land #skylar, html.l
 html.land .top { right: calc(10px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
 html.land .top h1 { display: none; }
 html.land .status { left: calc(10px + env(safe-area-inset-left)); top: calc(44px + env(safe-area-inset-top)); width: 300px; background: #ffffffe0; }
-html.land #banner { left: 50%; transform: translateX(-50%); top: 8px; max-width: 46vw; }
+html.land #banner { left: 50%; transform: translateX(-50%); top: 8px; max-width: calc(var(--sw, 100vw) * 0.46); }
 html.land #actions { right: calc(10px + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); grid-template-columns: 1fr; width: 82px; gap: 6px; margin-top: 18px; }
 html.land #actions .act.main { min-height: 56px; }
 html.land #actions .act { background: #ffffffe6; }
 html.land .actions.egg .hint { display: none; }
 html.land .ult-row { flex-direction: column; } html.land .ult-row .act { flex-direction: column; min-height: 70px; }
-html.land #skylar { left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 46vw; background: #ffffffe0; }
+html.land #skylar { left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); max-width: calc(var(--sw, 100vw) * 0.46); background: #ffffffe0; }
 html.land #credit { right: 10px; bottom: 4px; padding: 0; color: #ffffffcc; text-shadow: 0 1px 2px #0006; font-size: .7rem; }
-html.land #debug { left: calc(320px * var(--z, 1)); top: 8px; width: 330px; max-height: 60vh; overflow: auto; opacity: .92; }
+html.land #debug { left: calc(320px * var(--z, 1)); top: 8px; width: 330px; max-height: calc(var(--sh, 100vh) * 0.6); overflow: auto; opacity: .92; }
 html.land .wx-chip { left: auto; right: 50%; transform: translateX(50%); top: 10px; }
 html.land .egg-info { left: 30%; right: 30%; top: auto; bottom: 18%; }
 html.land.hideui .top, html.land.hideui .status, html.land.hideui #actions, html.land.hideui #skylar, html.land.hideui #banner, html.land.hideui #debug, html.land.hideui #credit, html.land.hideui .wx-chip { opacity: 0; pointer-events: none; }
@@ -501,9 +501,9 @@ html.land .choices { width: min(calc(420px * var(--z, 1)), calc(100% - 20px)); }
 
 @keyframes rainFall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-30px, 900px) rotate(8deg); } }
 @keyframes splashRing { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
-@keyframes snowDrift { 0% { transform: translate(0, 0); } 50% { transform: translate(18px, 50vh); } 100% { transform: translate(-8px, 100vh); } }
-@keyframes leafBlow { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(60vw, 30px) rotate(360deg); } 100% { transform: translate(130vw, -10px) rotate(720deg); } }
-@keyframes gustBlow { from { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateX(150vw); opacity: 0; } }
+@keyframes snowDrift { 0% { transform: translate(0, 0); } 50% { transform: translate(18px, calc(var(--sh, 100vh) * 0.5)); } 100% { transform: translate(-8px, calc(var(--sh, 100vh) * 1)); } }
+@keyframes leafBlow { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(calc(var(--sw, 100vw) * 0.6), 30px) rotate(360deg); } 100% { transform: translate(calc(var(--sw, 100vw) * 1.3), -10px) rotate(720deg); } }
+@keyframes gustBlow { from { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateX(calc(var(--sw, 100vw) * 1.5)); opacity: 0; } }
 @keyframes hazeWave { 0%,100% { transform: translateY(0) scaleY(1); opacity: .5; } 50% { transform: translateY(-6px) scaleY(1.3); opacity: 1; } }
 @keyframes meteorFly { 0% { opacity: 0; transform: translate(0, 0) rotate(-28deg); } 10% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(-160px, 90px) rotate(-28deg); } }
 @keyframes itemPop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
@@ -515,10 +515,19 @@ html.land .choices { width: min(calc(420px * var(--z, 1)), calc(100% - 20px)); }
 @keyframes leafWobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes drawArc { to { stroke-dashoffset: 0; } }
 @keyframes walkFromL { from { transform: translate(-50%, -50%) translateX(-60vw); } to { transform: translate(-50%, -50%); } }
-@keyframes walkFromR { from { transform: translate(-50%, -50%) translateX(60vw); } to { transform: translate(-50%, -50%); } }
+@keyframes walkFromR { from { transform: translate(-50%, -50%) translateX(calc(var(--sw, 100vw) * 0.6)); } to { transform: translate(-50%, -50%); } }
 @keyframes wanderAbout { 0%,100% { margin-left: 0; } 50% { margin-left: 4%; } }
 @keyframes missedCard { 0%,75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes clearUp { to { opacity: 0; } }
 @keyframes rainLine { from { transform: translate(0, -20px); } to { transform: translate(-6px, 40px); } }
+
+/* v2.1: in-game turn button. When the device can't turn the screen itself, the game turns its own picture. */
+html.rot { --sw: 100vh; --sh: 100vw; overflow: hidden; }
+@supports (height: 100dvh) { html.rot { --sw: 100dvh; --sh: 100dvw; } }
+html.rot body { position: fixed; top: 0; left: 0; margin: 0; width: var(--sw); height: var(--sh); overflow-x: hidden; overflow-y: auto; transform-origin: 0 0; }
+html.rot.rot-cw body { transform: translate(var(--sh), 0) rotate(90deg); }
+html.rot.rot-ccw body { transform: translate(0, var(--sw)) rotate(-90deg); }
+html.rot.land #scene { width: 100%; height: 100%; }
+html.rot.land body { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; } }

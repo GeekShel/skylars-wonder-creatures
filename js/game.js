@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "2.0.0";
+  const VERSION = "2.1.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -1161,7 +1161,8 @@
     let x0 = null, y0 = 0, t0 = 0;
     const start = (x, y) => { x0 = x; y0 = y; t0 = Date.now(); };
     const end = (x, y) => {
-      if (x0 === null) return; const dx = x - x0, dy = y - y0; x0 = null;
+      if (x0 === null) return; let dx = x - x0, dy = y - y0; x0 = null;
+      if (document.documentElement.classList.contains("rot")) { const t = dx; dx = dy; dy = t; }
       if (Math.abs(dx) > 70 && Math.abs(dy) < 60 && Date.now() - t0 < 700) { const c = box.querySelector("[data-close]"); if (c) c.click(); }
     };
     box.addEventListener("touchstart", e => { if (e.touches.length === 1 && !e.target.closest("input")) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
@@ -1250,12 +1251,54 @@
 
   // Fit the game to the screen: phones stay as they are, tablets and computers
   // get everything drawn bigger, and wide screens put the scene beside the buttons.
+  // ---- turn button: sideways, upright, or follow the device ----
+  let rotMode = store.get("swc-rotate") || "auto";
+  if (!["auto", "land", "port"].includes(rotMode)) rotMode = "auto";
+  // phones and tablets only (a touch-screen laptop with a mouse keeps its picture upright)
+  const touchDevice = () => { if (typeof window.matchMedia === "function") { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { /* fall through */ } } return (navigator.maxTouchPoints || 0) > 0; };
+  function tryLock() {
+    const so = window.screen && screen.orientation;
+    if (!so) return Promise.resolve(false);
+    if (rotMode === "auto") { try { if (so.unlock) so.unlock(); } catch (e) { /* ignore */ } return Promise.resolve(false); }
+    if (!so.lock) return Promise.resolve(false);
+    let p; try { p = so.lock(rotMode === "land" ? "landscape" : "portrait"); } catch (e) { return Promise.resolve(false); }
+    return Promise.race([Promise.resolve(p).then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 900))]);
+  }
+  function applyRotate(say) {
+    fitScreen();
+    tryLock().then(() => { fitScreen(); setTimeout(fitScreen, 450);
+      if (!say) return;
+      const turned = document.documentElement.classList.contains("rot");
+      const msg = rotMode === "auto" ? "The game turns with your device again." :
+        (rotMode === "land" ? "Sideways view." : "Upright view.") + (turned ? " Turn your device to match." : "");
+      toast(msg, 2400);
+    });
+  }
+  let rotFirst = rotMode === "auto" ? null : rotMode;
+  // each tap: first the other way round from now, then the opposite, then back to following the device
+  $("btnRotate").addEventListener("click", () => {
+    const nowLand = document.documentElement.classList.contains("land");
+    if (rotMode === "auto") { rotMode = nowLand ? "port" : "land"; rotFirst = rotMode; }
+    else if (rotMode === rotFirst) rotMode = rotMode === "land" ? "port" : "land";
+    else { rotMode = "auto"; rotFirst = null; }
+    store.set("swc-rotate", rotMode);
+    applyRotate(true);
+  });
+
   function fitScreen() {
     const de = document.documentElement, app = $("app");
-    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
-    if (!vw || !vh) return;
+    const rawW = window.innerWidth || 0, rawH = window.innerHeight || 0;
+    if (!rawW || !rawH) return;
+    const rawLand = rawW > rawH * 1.05;
+    // the player's choice wins; on a phone or tablet the game turns its own picture if the device won't turn
+    const want = rotMode === "land" ? true : rotMode === "port" ? false : rawLand;
+    const rot = rotMode !== "auto" && touchDevice() && want !== (rawW > rawH);
+    de.classList.toggle("rot", rot);
+    de.classList.toggle("rot-cw", rot && want);
+    de.classList.toggle("rot-ccw", rot && !want);
+    const vw = rot ? rawH : rawW, vh = rot ? rawW : rawH;
     // held sideways (or a wide computer screen): full-screen pet view with floating buttons
-    const land = vw > vh * 1.05;
+    const land = want;
     de.classList.toggle("land", land);
     de.classList.remove("wide");
     if (!land) { setControlsHidden(false); $("uiToggle").classList.add("hidden"); }
@@ -1289,7 +1332,7 @@
   save();
   render();
   idleLine();
-  fitScreen();
+  applyRotate(false);
 
   // Music starts as soon as the browser allows it. Most browsers wait for a
   // first tap, so a "Tap to start" screen catches that tap.

@@ -20,6 +20,8 @@ Play at https://geekshel.github.io/skylars-wonder-creatures/
 - Computer (Chrome or Edge): click the install icon in the address bar.
 It then opens full screen and works offline.
 
+The 🔄 button beside Settings switches between sideways view, upright view and following the device. If the device won't turn its screen (for example with rotation locked), the game turns its own picture so you can turn the device to match.
+
 ## Testing
 - `node tests/engine.test.js` and `node tests/weather.test.js` run the game-rules tests.
 - Add `?debug=1` to the address for test buttons (skip time, hatch now, add growth, catch a cold, unlock all cards, start any weather, add tokens, reset).
