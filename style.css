@@ -382,14 +382,17 @@ html.wide #credit { grid-area: credit; }
 .wx-chip { position: absolute; left: 8px; top: 8px; z-index: 6; border: none; background: #ffffffd9; border-radius: 12px; padding: 3px 9px; font-size: .78rem; font-weight: 700; box-shadow: 0 2px 0 #0001; }
 .egg-info:not(.hidden) ~ .wx-chip { top: auto; bottom: 8px; }
 .wx-items { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.wx-item { position: absolute; pointer-events: auto; width: 15%; max-width: 64px; aspect-ratio: 1; transform: translate(-50%, -50%); border: none; border-radius: 50%; background: #ffffffe6; box-shadow: 0 3px 0 #0002; padding: 7%; animation: itemPop .45s cubic-bezier(.2,.9,.3,1.4) backwards, floaty 2.4s ease-in-out .5s infinite; transition: left 2s ease-in-out, top 2s ease-in-out; }
-.wx-item svg { width: 100%; height: 100%; display: block; }
+.wx-item { position: absolute; pointer-events: auto; width: 21%; min-width: 56px; max-width: 96px; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #fff; outline: 2px solid #e3c9ae; border-radius: 50%; background: #fffdf8f2; box-shadow: 0 4px 0 #0002, 0 6px 14px #0002; padding: 0; display: grid; place-items: center; cursor: pointer; animation: itemPop .45s cubic-bezier(.2,.9,.3,1.4) backwards, floaty 2.4s ease-in-out .5s infinite; transition: left 2s ease-in-out, top 2s ease-in-out; }
+.wx-item svg { width: 78%; height: 78%; display: block; }
 .wx-item:nth-child(2) { animation-delay: .1s, .7s; } .wx-item:nth-child(3) { animation-delay: .2s, .9s; } .wx-item:nth-child(4) { animation-delay: .3s, 1.1s; }
 .wx-item.glow { box-shadow: 0 0 0 3px #FFD54A, 0 0 18px 6px #FFE89A; }
-.wx-item .borrow { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); font-size: .58rem; font-weight: 800; background: #fff; border-radius: 8px; padding: 0 5px; white-space: nowrap; color: var(--soft); }
+.wx-item .borrow { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); font-size: .7rem; font-weight: 800; background: #fff; border-radius: 8px; padding: 0 5px; white-space: nowrap; color: var(--soft); }
 .wx-prop { position: absolute; inset: 0; pointer-events: none; }
 .wx-prop .cover-item { position: absolute; left: 50%; width: 70%; transform: translateX(-50%); z-index: 3; animation: fadeIn .6s; }
-.wx-prop .cover-item.rain { top: -46%; } .wx-prop .cover-item.heat { top: -40%; left: 82%; width: 52%; }
+/* rain cover: canopy just above the pet's head, shaft and handle tucked behind its body (sizes measured from the pet pictures) */
+.wx-prop .cover-item.rain { z-index: -1; width: 72%; top: 1%; }
+.wx-prop .cover-item.rain.st-champ { width: 85%; top: -12%; }
+.wx-prop .cover-item.rain.st-ult { width: 100%; top: -41%; } .wx-prop .cover-item.heat { top: -40%; left: 82%; width: 52%; }
 .wx-prop .cover-item.snow { top: 48%; width: 80%; opacity: .92; } .wx-prop .cover-item.wind { top: 30%; left: -6%; width: 58%; }
 .wx-prop .snowman { position: absolute; right: -32%; bottom: 0; width: 34%; animation: fadeIn 1.2s; }
 .wx-prop .leafhide { position: absolute; left: -6%; top: -18%; width: 112%; z-index: 4; animation: leafWobble 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
@@ -497,6 +500,7 @@ html.land #debug { left: calc(320px * var(--z, 1)); top: 8px; width: 330px; max-
 html.land .wx-chip { left: auto; right: 50%; transform: translateX(50%); top: 10px; }
 html.land .egg-info { left: 30%; right: 30%; top: auto; bottom: 18%; }
 html.land.hideui .top, html.land.hideui .status, html.land.hideui #actions, html.land.hideui #skylar, html.land.hideui #banner, html.land.hideui #debug, html.land.hideui #credit, html.land.hideui .wx-chip { opacity: 0; pointer-events: none; }
+html.land .wx-item { min-width: calc(60px * var(--z, 1)); max-width: calc(104px * var(--z, 1)); }
 html.land .choices { width: min(calc(420px * var(--z, 1)), calc(100% - 20px)); }
 
 @keyframes rainFall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-30px, 900px) rotate(8deg); } }

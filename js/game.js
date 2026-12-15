@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "2.1.0";
+  const VERSION = "2.1.1";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -829,7 +829,12 @@
   // Original item pictures (simple shapes, drawn for this game)
   const ITEM_SVG = (() => {
     const s = (inner) => `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
-    const umb = (c1, c2, extra) => s(`<path d="M4 20 Q20 2 36 20 Q32 17 28 20 Q24 17 20 20 Q16 17 12 20 Q8 17 4 20Z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M20 6 V32 Q20 36 16 35" stroke="#6b4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>${extra || ""}`);
+    // umbrella: domed canopy with a scalloped edge, a little tip on top, the shaft hanging from the middle and a J handle
+    const umb = (c1, c2, extra) => s(`<path d="M20 19 V31.5 Q20 35.5 16.6 35.2 Q14.6 35 14.8 33" stroke="#6b4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+      `<path d="M3 19 A17 14 0 0 1 37 19 Q32.75 15.8 28.5 19 Q24.25 15.8 20 19 Q15.75 15.8 11.5 19 Q7.25 15.8 3 19Z" fill="${c1}" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M20 5 Q15 10 11.5 19 M20 5 Q25 10 28.5 19 M20 5 V19" stroke="${c2}" stroke-width="1" fill="none" opacity=".8"/>` +
+      `<path d="M9 11 Q12 8 16 7" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>` +
+      `<path d="M20 5 V2.2" stroke="#6b4a3a" stroke-width="1.8" stroke-linecap="round"/>${extra || ""}`);
     const blank = (c1, c2, extra) => s(`<path d="M6 10 Q20 6 34 10 L32 32 Q20 36 8 32Z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M8 16 H32 M7 23 H33" stroke="${c2}" stroke-width="1.5" stroke-dasharray="3 2"/>${extra || ""}`);
     return {
       umbrella: umb("#7CC8FF", "#3d8fd0"),
@@ -906,11 +911,11 @@
     // little extras beside the pet: the item keeping it cosy, a snowman, a leaf to hide under
     const c = need ? need.cover : null;
     const coverItem = c && c.items.length ? c.items.find(k => W.ITEMS[k].kind === "main") || c.items[0] : null;
-    const propKey = (coverItem || "") + "|" + (react === "snowman" ? "sm" : react === "hide" ? "leaf" : "");
+    const propKey = (coverItem || "") + "|" + (state.pet ? state.pet.stage : "") + "|" + (react === "snowman" ? "sm" : react === "hide" ? "leaf" : "");
     if (prop.dataset.k !== propKey) {
       prop.dataset.k = propKey;
       let h = "";
-      if (coverItem) h += `<div class="cover-item ${W.ITEMS[coverItem].w}">${ITEM_SVG[coverItem]}</div>`;
+      if (coverItem) h += `<div class="cover-item ${W.ITEMS[coverItem].w} st-${state.pet ? state.pet.stage : "rookie"}">${ITEM_SVG[coverItem]}</div>`;
       if (react === "snowman") h += `<svg class="snowman" viewBox="0 0 30 40"><circle cx="15" cy="29" r="10" fill="#fff" stroke="#b9d9ef"/><circle cx="15" cy="13" r="7" fill="#fff" stroke="#b9d9ef"/><circle cx="12.5" cy="12" r="1" fill="#333"/><circle cx="17.5" cy="12" r="1" fill="#333"/><path d="M15 14 l5 1.5 -5 1z" fill="#FF9A4D"/></svg>`;
       if (react === "hide") h += `<svg class="leafhide" viewBox="0 0 60 40"><path d="M4 34 Q10 4 56 6 Q50 36 4 34Z" fill="#7DBB6A" stroke="#4f8a3a" stroke-width="2"/><path d="M8 32 Q30 20 52 8" stroke="#4f8a3a" stroke-width="1.6" fill="none"/></svg>`;
       prop.innerHTML = h;
