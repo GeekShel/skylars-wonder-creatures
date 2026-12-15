@@ -2,6 +2,7 @@
 (function (root) {
   "use strict";
   const P = root.SWC_PETS || (typeof require !== "undefined" ? require("./pets.js") : null);
+  const W = root.SWC_WEATHER || (typeof require !== "undefined" ? require("./weather.js") : null);
 
   const MIN = 60 * 1000, HOUR = 60 * MIN;
   const CFG = {
@@ -47,7 +48,7 @@
       champ: { berries: 0, meat: 0, mistakes: 0, playCare: 0, heartyCare: 0, gentleCare: 0 },
       meals: 0, poopAt: null, poops: [],
       emptySince: {}, emptyFlag: {},
-      sick: null, lastColdDay: null,
+      sick: null, lastColdDay: null, health: 100, cover: null,
       asleep: false,
       lastCare: now, lastAction: null, streak: 0,
       born: null
@@ -55,7 +56,10 @@
   }
 
   function newGame(now) {
-    return { v: 1, introSeen: false, sound: { on: true, music: 0.5, sfx: 0.8 }, soundChosen: false, collection: {}, pet: newPet(now), lastTick: now, gone: null, raised: 0 };
+    const g = { v: 1, introSeen: false, sound: { on: true, music: 0.5, sfx: 0.8 }, soundChosen: false, collection: {}, pet: newPet(now), lastTick: now, gone: null, raised: 0,
+      seenVersion: null, notify: false };
+    if (W) W.ensureWx(g);
+    return g;
   }
 
   function load(json, now) {
@@ -69,6 +73,9 @@
     s.collection = s.collection || {};
     s.pet = Object.assign(newPet(s.pet.eggStart || now), s.pet);
     if (!s.lastTick) s.lastTick = now;
+    if (typeof s.pet.health !== "number") s.pet.health = 100;
+    if (s.seenVersion === undefined) s.seenVersion = s.introSeen ? "1" : null;
+    if (W) W.ensureWx(s);
     return s;
   }
 
@@ -184,6 +191,8 @@
         p.sick = { kind: "cold", since: t, medicated: false }; p.lastColdDay = dayKey(t); ev.push({ type: "sick", kind: "cold" });
       }
     }
+    // weather (every weather nudges every meter, by family and personality)
+    if (W) W.step(state, t, dt, ev, true);
     checkCured(p, ev);
     // running away after 2 days of neglect
     if (t - p.lastCare >= CFG.RUNAWAY_MS) {
@@ -195,7 +204,7 @@
 
   function checkCured(p, ev) {
     if (!p.sick || !p.sick.medicated) return;
-    if (p.sick.kind === "cold" || (!anyEmpty(p) && !p.poops.some(pp => pp.late))) {
+    if (p.sick.kind !== "neglect" || (!anyEmpty(p) && !p.poops.some(pp => pp.late))) {
       p.sick = null; ev.push({ type: "cured" });
     }
   }
@@ -204,12 +213,18 @@
   function tick(state, now) {
     const ev = [];
     const p = state.pet;
-    if (p.stage === "egg") {
-      if (now - p.eggStart >= CFG.EGG_MS) hatch(state, now, ev);
+    if (p.stage === "egg" || p.stage === "gone") {
+      // no pet to care for, but the weather still comes and goes
+      if (W) {
+        let t = state.lastTick || now;
+        if (now - t > 30 * 24 * HOUR) t = now - 30 * 24 * HOUR;
+        while (t < now) { const dt = Math.min(5 * MIN, now - t); t += dt; W.step(state, t, dt, ev, false); }
+      }
+      if (p.stage === "egg" && now - p.eggStart >= CFG.EGG_MS) hatch(state, now, ev);
       state.lastTick = now;
+      albumFrom(state, ev);
       return ev;
     }
-    if (p.stage === "gone") { state.lastTick = now; return ev; }
     let t = state.lastTick || now;
     if (now - t > 30 * 24 * HOUR) t = now - 30 * 24 * HOUR;
     while (t < now && p.stage !== "gone") {
@@ -218,7 +233,23 @@
       step(state, t, dt, ev);
     }
     state.lastTick = now;
+    albumFrom(state, ev);
     return ev;
+  }
+
+  // Every rainbow and meteor shower is kept in the memories album, with the pets who would visit.
+  function albumFrom(state, ev) {
+    for (const e of ev) {
+      if (e.type !== "wxStart" || !e.w.rare) continue;
+      state.album = state.album || [];
+      if (state.album.some(a => a.id === e.w.id)) continue;
+      const p = state.pet;
+      state.album.push({ id: e.w.id, type: e.w.type, at: e.w.start, end: e.w.end,
+        pet: p.id && p.stage !== "gone" ? p.id : null,
+        visitors: Object.keys(state.collection || {}).filter(k => k !== p.id),
+        seen: false });
+      if (state.album.length > 20) state.album.splice(0, state.album.length - 20);
+    }
   }
 
   function neglectLevel(state, now) {
@@ -316,6 +347,7 @@
       case "medicine":
         if (!p.sick) { res.msg = "It's healthy. No medicine needed."; res.refuse = true; return res; }
         p.sick.medicated = true;
+        p.health = clamp((typeof p.health === "number" ? p.health : 100) + 30);
         checkCured(p, res.events);
         res.msg = p.sick ? "Medicine given. Now fill its empty meters and clean up so it can get well." : "A sparkle of medicine. It feels better!";
         break;
@@ -346,7 +378,8 @@
     state.lastTick = now;
   }
 
-  const api = { CFG, METERS, MIN, HOUR, traits, newGame, load, tick, act, startNewEgg, neglectLevel, ultScores, pickChampion, pickUltimate, EGG_NOTES };
+  if (W) W._setRandom(() => CFG.rng());
+  const api = { W, albumFrom, CFG, METERS, MIN, HOUR, traits, newGame, load, tick, act, startNewEgg, neglectLevel, ultScores, pickChampion, pickUltimate, EGG_NOTES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_ENGINE = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -159,7 +159,14 @@
     story: { tempo: 72, wave: "triangle", bass: "sine", melody: [4, 7, 9, 7, 4, 2, 0, null, 2, 4, 7, 4, 9, 7, 4, null], chords: [-12, -15, -10, -8], bell: true }, // storybook tune
     fire: { tempo: 118, wave: "triangle", bass: "triangle", melody: [0, 4, 7, 9, 7, 4, 2, 4, 7, 9, 12, 9, 7, 4, 0, null], chords: [-12, -7, -10, -5], drum: true },  // bouncy, warm
     ice: { tempo: 92, wave: "sine", bass: "sine", melody: [12, 7, 3, 7, 12, 15, 14, 10, 7, 10, 14, 12, 10, 7, 3, null], chords: [-9, -14, -11, -16], bell: true }, // music box
-    spark: { tempo: 136, wave: "square", bass: "triangle", melody: [0, 7, 12, 7, 4, 11, 16, 11, 2, 9, 14, 9, 5, 12, 17, null], chords: [-12, -8, -10, -7], drum: true, quiet: true } // fizzy arpeggios
+    spark: { tempo: 136, wave: "square", bass: "triangle", melody: [0, 7, 12, 7, 4, 11, 16, 11, 2, 9, 14, 9, 5, 12, 17, null], chords: [-12, -8, -10, -7], drum: true, quiet: true }, // fizzy arpeggios
+    // weather (v2): each has its own feel
+    "wx-rain": { tempo: 84, wave: "sine", bass: "sine", melody: [7, null, 5, 3, null, 0, 3, null, 5, null, 7, 10, null, 7, 5, null], chords: [-9, -14, -11, -16], patter: true },          // soft and pattering
+    "wx-heat": { tempo: 58, wave: "triangle", bass: "sine", melody: [0, null, null, 2, 4, null, null, 2, 0, null, -3, null, -5, null, null, null], chords: [-12, -10, -15, -12], haze: true }, // slow and lazy
+    "wx-snow": { tempo: 88, wave: "sine", bass: "sine", melody: [19, 14, 12, 14, 19, 21, 19, 14, 17, 12, 10, 12, 14, null, 12, null], chords: [-12, -7, -9, -14], bell: true, twinkle: true }, // gentle and twinkly
+    "wx-wind": { tempo: 126, wave: "triangle", bass: "triangle", melody: [0, 2, 4, 7, 9, 7, 4, 7, 12, 11, 9, 7, 9, 4, 2, null], chords: [-12, -5, -7, -10], drum: true, gust: true },   // whooshy and adventurous
+    "wx-rainbow": { tempo: 76, wave: "sine", bass: "triangle", melody: [0, 4, 7, 11, 12, 11, 7, 4, 2, 5, 9, 12, 14, 12, 9, 5], chords: [-12, -7, -9, -5], bell: true, pad: true, magic: true },   // bright and magical
+    "wx-meteor": { tempo: 70, wave: "sine", bass: "sine", melody: [12, null, 19, 17, 15, null, 12, 10, 12, null, 15, 19, 22, null, 19, null], chords: [-15, -10, -12, -17], bell: true, pad: true, magic: true, gust: true } // starry and dreamy
   };
   const STAGE_FEEL = { rookie: { shift: 0, speed: 1 }, champ: { shift: -2, speed: 0.92, pad: true }, ult: { shift: 3, speed: 0.85, pad: true, bell: true } };
   function getSong(name) {
@@ -186,6 +193,11 @@
         tone(hz(c + 7), nextNoteTime, beat * 3.8, "sine", 0.07, musicBus);
         if (song.pad) tone(hz(c + 16), nextNoteTime, beat * 3.9, "sine", 0.04, musicBus);
       }
+      if (song.patter && Math.random() < 0.8) noise(nextNoteTime + Math.random() * beat, 0.02, 0.05, "highpass", 5000 + Math.random() * 3000, musicBus);
+      if (song.twinkle && i % 3 === 1) tone(hz(n === null ? 24 : n + 24), nextNoteTime, beat * 1.2, "sine", 0.03, musicBus);
+      if (song.haze && i % 8 === 0) tone(hz(song.chords[0] + 19 + sh), nextNoteTime, beat * 7, "sine", 0.04, musicBus, hz(song.chords[0] + 18.5 + sh));
+      if (song.gust && i % 16 === 8) { const d = Math.min(0.95, beat * 5), f = noise(nextNoteTime, d, 0.07, "bandpass", 300, musicBus, 2); try { f.frequency.setValueAtTime(300, nextNoteTime); f.frequency.exponentialRampToValueAtTime(2200, nextNoteTime + d); } catch (e) { /* ignore */ } }
+      if (song.magic && i % 8 === 4) [24, 28, 31].forEach((x, k) => tone(hz(x + sh), nextNoteTime + k * 0.08, 0.6, "sine", 0.035, musicBus));
       if (song.drum) {
         if (i % 4 === 0) tone(110, nextNoteTime, 0.12, "sine", 0.22, musicBus, 50);
         if (i % 4 === 2) noise(nextNoteTime, 0.05, 0.08, "highpass", 6000, musicBus);

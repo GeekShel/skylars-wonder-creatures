@@ -177,6 +177,8 @@ test("save and load keep everything", () => {
 });
 test("away for a night: hungry but not sick", () => {
   let { s, t } = hatchWith("eggWarm", {}); for (const m of G.METERS) s.pet.meters[m] = 90;
+  // overnight (weather only happens in the day)
+  t = new Date(2026, 11, 15, 22, 30).getTime(); s.lastTick = t; s.pet.lastCare = t;
   G.tick(s, t + 9 * HOUR); assert.ok(!s.pet.sick || s.pet.sick.kind === "cold"); assert.ok(s.pet.meters.hunger < 50 && s.pet.meters.hunger > 0);
 });
 for (const k of ["rookie","champ"]) { const xs = times.filter(x => x[0] === k).map(x => x[2]); if (xs.length) console.log(k, "minutes min/avg/max", Math.min(...xs), (xs.reduce((a,b)=>a+b,0)/xs.length).toFixed(1), Math.max(...xs)); }

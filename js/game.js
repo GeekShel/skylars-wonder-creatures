@@ -119,7 +119,7 @@
   const POOP_SVG = `<svg viewBox="0 0 40 40" overflow="visible" xmlns="http://www.w3.org/2000/svg"><path class="stink" d="M14 8 q4 -4 0 -8 M22 8 q4 -4 0 -8" stroke="#9a8a5a" stroke-width="2" fill="none"/><path d="M8 36 Q4 36 6 30 Q8 26 12 26 Q10 20 16 19 Q16 13 22 14 Q28 15 26 21 Q32 22 30 28 Q36 30 32 36Z" fill="#9B6B43" stroke="#6b4a3a" stroke-width="1.5"/><circle cx="16" cy="28" r="1.5" fill="#3a2a2a"/><circle cx="23" cy="28" r="1.5" fill="#3a2a2a"/>
     ${[["fa", 16], ["fb", 12], ["fc", 19]].map(([k, r]) => `<g class="fly ${k}"><g transform="translate(${20 + r} 20)"><ellipse rx="2.3" ry="1.7" fill="#2a2a30"/><ellipse class="fw" cx="-1" cy="-2" rx="1.8" ry="1.1" fill="#e8f6ff" opacity=".85"/><ellipse class="fw" cx="1.2" cy="-2" rx="1.8" ry="1.1" fill="#e8f6ff" opacity=".85"/></g></g>`).join("")}</svg>`;
   // ---------- Building the screen ----------
-  const METER_INFO = { hunger: ["🍽️", "Food"], happy: ["💛", "Happy"], hygiene: ["🧼", "Clean"], energy: ["⚡", "Energy"] };
+  const METER_INFO = { hunger: ["🍽️", "Food"], happy: ["💛", "Happy"], hygiene: ["🧼", "Clean"], energy: ["⚡", "Energy"], health: ["🩺", "Health"] };
   // Five main buttons. Feed, Play and Clean open a small menu of choices.
   const GROUPS = [
     { g: "feed", icon: "🍽️", label: "Feed", choices: [["feedBerry", "🍓", "Sweet berry", "A tasty treat"], ["feedMeat", "🍖", "Hearty meat", "A big, filling meal"]] },
@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "1.3.0";
+  const VERSION = "2.0.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -138,8 +138,8 @@
   const meterEls = {};
   function buildMeters() {
     const box = $("meters"); box.innerHTML = "";
-    for (const m of G.METERS) {
-      const d = document.createElement("div"); d.className = "meter";
+    for (const m of G.METERS.concat("health")) {
+      const d = document.createElement("div"); d.className = "meter" + (m === "health" ? " health" : "");
       d.innerHTML = `<span class="m-icon">${METER_INFO[m][0]}</span><span class="m-name">${METER_INFO[m][1]}</span><div class="bar"><div class="bar-fill"></div></div>`;
       box.appendChild(d); meterEls[m] = d;
     }
@@ -186,12 +186,12 @@
       else el.innerHTML = P.petSVG(p.id);
       $("sceneBg").innerHTML = sceneSVG(p.stage, fam);
       weather(fam);
-      A.setScene(fam ? fam + "-" + p.stage : "nest");
+      A.setScene(musicScene());
       const tr = P.traitsFor(p.id);
       $("petWrap").style.setProperty("--move", (2.4 / tr.speed).toFixed(2) + "s");
       $("pet").style.setProperty("--bob", (2.2 / Math.sqrt(tr.jump)).toFixed(2) + "s");
       // pet size grows with each stage
-      $("petWrap").style.width = { egg: "34%", rookie: "40%", champ: "50%", ult: "62%", gone: "40%" }[p.stage];
+      $("petWrap").style.width = `calc(${{ egg: 34, rookie: 40, champ: 50, ult: 62, gone: 40 }[p.stage]}% * var(--pwf, 1))`;
     }
     el.classList.toggle("egg", p.stage === "egg");
     el.classList.toggle("near", p.stage === "egg" && eggNear());
@@ -237,7 +237,7 @@
     $("petName").textContent = p.id;
     $("petStage").innerHTML = `<span class="stars">${stars(info.stage)}</span> ${stageName(info.stage)} · ${P.FAMILY_NAME[info.family]} family`;
     $("sickBadge").classList.toggle("hidden", !p.sick);
-    $("sickBadge").textContent = p.sick ? (p.sick.kind === "cold" ? "Has a cold" : "Unwell") : "";
+    $("sickBadge").textContent = p.sick ? ({ cold: "Has a cold", chill: "Caught a chill", weak: "Very weak" }[p.sick.kind] || "Unwell") : "";
     $("meters").classList.remove("hidden");
     $("growthRow").classList.remove("hidden");
     if (p.stage === "ult") {
@@ -248,8 +248,8 @@
       $("growthBar").style.width = Math.min(100, p.growth / need * 100) + "%";
       $("growthText").textContent = Math.floor(p.growth) + " / " + need;
     }
-    for (const m of G.METERS) {
-      const v = p.meters[m];
+    for (const m of G.METERS.concat("health")) {
+      const v = m === "health" ? (typeof p.health === "number" ? p.health : 100) : p.meters[m];
       meterEls[m].querySelector(".bar-fill").style.width = v + "%";
       meterEls[m].classList.toggle("low", v < 30 && v > 0);
       meterEls[m].classList.toggle("empty", v <= 0);
@@ -265,7 +265,9 @@
     $("traitRow").classList.toggle("hidden", !tr.labels.length);
     // thought bubble
     let need = "";
+    const wn = W.needs(state);
     if (p.sick) need = "🤒"; else if (p.asleep) need = "";
+    else if (wn && wn.bad && !wn.cover.done && BUBBLE[wn.reaction]) need = BUBBLE[wn.reaction];
     else if (p.meters.hunger < 25) need = "🍽️"; else if (p.meters.hygiene < 25 || p.poops.length) need = "🧼";
     else if (p.meters.energy < 25) need = "😴"; else if (p.meters.happy < 25) need = "💔";
     $("bubble").textContent = need; $("bubble").classList.toggle("hidden", !need);
@@ -280,12 +282,12 @@
       case "clean": return p.poops.length > 0 || m.hygiene < 30;
       case "shower": case "groom": return m.hygiene < 30;
       case "sleep": return m.energy < 30 && !p.asleep;
-      case "medicine": return !!p.sick;
+      case "medicine": return !!p.sick || (typeof p.health === "number" && p.health < 30);
       default: return false;
     }
   }
   function render() {
-    buildActions(); renderPet(); renderPoops(); renderStatus(); renderBanner();
+    buildActions(); renderPet(); renderPoops(); renderStatus(); renderBanner(); renderWeather();
     $("btnSound").textContent = state.sound.on ? "🔊" : "🔇";
     if (DEBUG) renderDebug();
   }
@@ -307,7 +309,8 @@
     if (p.stage === "egg") t = "Each egg is different. Warm baths, cool baths or shaking may change who hatches.";
     else if (p.stage === "gone") t = "The nest is quiet. A new lost egg is waiting whenever you're ready.";
     else if (p.asleep) t = `${p.id} is fast asleep. It will wake up when it's rested.`;
-    else if (p.sick) t = p.sick.kind === "cold" ? `${p.id} has a little cold. Some medicine will help.` : `${p.id} is unwell. It needs medicine, and its empty meters filled.`;
+    else if (p.sick) t = p.sick.kind === "neglect" ? `${p.id} is unwell. It needs medicine, and its empty meters filled.` : p.sick.kind === "cold" ? `${p.id} has a little cold. Some medicine will help.` : `${p.id} got poorly in the weather. Some medicine will help.`;
+    else if (W.needs(state) && W.needs(state).bad && !W.needs(state).cover.done) { const wn = W.needs(state); t = `${p.id} doesn't like ${WX_WORD[wn.type]}. Which item would help?` + (wn.fussy ? " It's a fussy one, so it may want a treat too." : ""); }
     else if (p.poops.length) t = `Oops, ${p.id} made a mess. Let's clean it up.`;
     else if (p.meters.hunger < 30) t = `I think ${p.id} is hungry.`;
     else if (p.meters.energy < 30) t = `${p.id} looks sleepy. Time for a nap?`;
@@ -388,6 +391,7 @@
       else if (e.type === "sick") { A.play("sneeze"); petAnim("act-sneeze", 600); }
       else if (e.type === "poop") { /* shown by render */ }
     }
+    queue.push(...weatherEvents(evs));
     runQueue(queue);
   }
   const overlayQueue = [];
@@ -395,14 +399,16 @@
   function runQueue(q) { overlayQueue.push(...q); if (!overlayOpen) nextOverlay(); }
   function nextOverlay() { const f = overlayQueue.shift(); if (f) f(); }
 
-  function openOverlay(html, onClose, cls) {
+  function openOverlay(html, onClose, cls, nav) {
     overlayOpen = true;
+    if (nav) navPush();
     closeChoices();
     $("overlayBox").className = "overlay-box" + (cls ? " " + cls : "");
     $("overlay").className = "overlay" + (cls ? " ov-" + cls : "");
     $("overlayBox").innerHTML = html;
     $("overlay").classList.remove("hidden");
-    const close = () => { $("overlay").classList.add("hidden"); overlayOpen = false; if (onClose) onClose(); render(); nextOverlay(); };
+    let shut = false;
+    const close = () => { if (shut) return; shut = true; $("overlay").classList.add("hidden"); overlayOpen = false; if (nav) navDone(); if (onClose) onClose(); render(); nextOverlay(); };
     $("overlayBox").querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", close));
     return close;
   }
@@ -576,13 +582,73 @@
   });
   $("btnBook").addEventListener("click", openBook);
   $("btnSettings").addEventListener("click", openSettings);
-  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) { const c = $("overlayBox").querySelector("[data-close]"); if (c && !$("overlayBox").querySelector("#yesEgg")) c.click(); } });
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) { const c = $("overlayBox").querySelector("[data-close]"); if (c && !c.classList.contains("hidden") && !$("overlayBox").querySelector("#yesEgg")) c.click(); } });
+  $("wxChip").addEventListener("click", (e) => { e.stopPropagation(); const ev = curWeather(); if (ev && !ev.rare) { const n = W.needs(state); say(n && n.bad ? `${W.NAME[ev.type]} until about ${timeText(ev.end)}. ${state.pet.id} needs help!` : `${W.NAME[ev.type]} until about ${timeText(ev.end)}.`); } else forecastCard(false); });
 
-  function openBook(focus) {
+  function bookTabs(on) {
+    const unseen = (state.album || []).filter(a => !a.seen).length;
+    return `<div class="tabs" role="tablist">${[["cards", "🃏 Cards"], ["shelf", "☂️ Shelf"], ["memories", "🌈 Memories" + (unseen ? ` <span class="dot">${unseen}</span>` : "")]].map(([k, l]) => `<button class="tab${k === on ? " on" : ""}" data-tab="${k}" role="tab" aria-selected="${k === on}">${l}</button>`).join("")}</div>`;
+  }
+  function wireTabs() {
+    const box = $("overlayBox");
+    swipeToClose(box);
+    box.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+      if (t.classList.contains("on")) return;
+      A.play("tap");
+      // swap the page in place, so the back button still closes the whole book
+      const tab = t.dataset.tab;
+      if (tab === "cards") { box.innerHTML = ""; $("overlay").classList.add("hidden"); overlayOpen = false; const keep = navOpen; navOpen = false; openBookCards(keep); }
+      else fillTab(tab);
+    }));
+  }
+  function openBookCards(keepNav) { if (keepNav) navOpen = true; openBook(null); }
+  function openTab(tab) {
+    openOverlay(`<div id="tabPage"></div>`, null, "book", true);
+    fillTab(tab);
+  }
+  function fillTab(tab) {
+    const box = $("overlayBox");
+    let html = `<h2>Sanctuary keeper's book</h2>` + bookTabs(tab);
+    if (tab === "shelf") {
+      const owned = state.items.owned, nx = W.nextUnlock(state);
+      html += `<p>Weather items help your pet through rain, heat, snow and wind. Help it through bad weather to earn tokens.</p>
+        <p class="tokens">🪙 <b>${state.items.tokens}</b> weather token${state.items.tokens === 1 ? "" : "s"}${nx ? ` · next: <b>${W.ITEMS[nx.key].name}</b> at ${nx.cost}` : " · every item unlocked!"}</p>`;
+      for (const w of W.TYPES) {
+        html += `<h3 class="fam-head">${W.ICON[w]} ${W.NAME[w]}</h3><div class="shelf">`;
+        for (const k of Object.keys(W.ITEMS).filter(k => W.ITEMS[k].w === w)) {
+          const it = W.ITEMS[k], got = owned[k];
+          const how = got ? (it.kind === "comfort" ? "Cosy treat" : "Shelter") : it.special ? `Rare: maybe after a ${it.special === "rainbow" ? "rainbow" : "meteor shower"}` : `${(W.UNLOCKS.find(u => u[0] === k) || [0, 0])[1]} tokens`;
+          html += `<div class="shelf-item${got ? "" : " locked"}${it.special ? " special" : ""}">${ITEM_SVG[k]}${got ? "" : `<span class="lock">🔒</span>`}<span class="c-name">${got ? it.name : "???"}</span><span class="c-meta">${how}</span></div>`;
+        }
+        html += `</div>`;
+      }
+    } else {
+      const al = (state.album || []).slice().reverse();
+      html += al.length ? `<p>Every rainbow and meteor shower is kept here. Tap one to watch it again.</p><div class="memories">` +
+        al.map(a => `<button class="memory ${a.type}" data-id="${a.id}"><span class="m-big">${W.ICON[a.type]}</span><span class="ch-text"><b>${W.NAME[a.type]}</b><small>${dateText(a.at)}, ${timeText(a.at)} · ${a.visitors.length} visitor${a.visitors.length === 1 ? "" : "s"}${a.seen ? "" : " · missed"}</small></span><span class="m-play">▶</span></button>`).join("") + `</div>`
+        : `<p>No memories yet. Rainbows and meteor showers come about twice a week. When one comes, your old friends visit, and the moment is saved here.</p>`;
+    }
+    html += `<div class="btn-row"><button class="btn primary" data-close>Close</button></div>`;
+    box.innerHTML = html;
+    box.className = "overlay-box book";
+    box.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; navDone(); render(); nextOverlay(); }));
+    box.querySelectorAll(".memory").forEach(m => m.addEventListener("click", () => {
+      const entry = state.album.find(a => a.id === m.dataset.id); if (!entry) return;
+      const wasSeen = entry.seen;
+      $("overlay").classList.add("hidden"); overlayOpen = false; navDone();
+      cutscene(entry, !wasSeen);
+    }));
+    wireTabs();
+    box.scrollTop = 0;
+  }
+
+  function openBook(focus, tab) {
+    if (typeof focus !== "string") focus = null;
+    if (!focus && (tab === "shelf" || tab === "memories")) return openTab(tab);
     const have = state.collection;
     const n = Object.keys(have).length;
     if (typeof focus !== "string") focus = null;
-    let html = `<h2>Sanctuary keeper's book</h2>` + (focus
+    let html = `<h2>Sanctuary keeper's book</h2>` + bookTabs("cards") + (focus
       ? `<p class="placed">New card placed: <b>${focus}</b>, ${P.FAMILY_NAME[P.PETS[focus].family]} family, ${{ rookie: "Rookie", champ: "Champions", ult: "Ultimates" }[P.PETS[focus].stage]} row. <span class="book-count">${n} of 39</span></p>`
       : `<p>Every creature you have helped find its way. <span class="book-count">${n} of 39</span> collected.</p>`);
     for (const fam of ["fire", "ice", "spark"]) {
@@ -606,7 +672,8 @@
       html += `</div>`;
     }
     html += `<div class="btn-row"><button class="btn primary" data-close>${focus ? "Lovely!" : "Close"}</button></div>`;
-    openOverlay(html);
+    openOverlay(html, null, "book", true);
+    wireTabs();
     if (focus) {
       const card = $("overlayBox").querySelector(`.card[data-id="${CSS.escape(focus)}"]`);
       if (card) {
@@ -631,10 +698,25 @@
       <div class="set-row"><span>Sound</span><button id="sOn" class="btn">${s.on ? "On 🔊" : "Off 🔇"}</button></div>
       <div class="set-row"><label for="sMusic">Music volume</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}"></div>
       <div class="set-row"><label for="sSfx">Effects volume</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}"></div>
+      <div class="set-row"><span>Heads-up before rainbows and meteor showers</span><button id="sNotify" class="btn">${state.notify ? "On 🔔" : "Off"}</button></div>
+      <p id="sNotifyNote" class="set-note hidden"></p>
+      <div class="set-row"><span>Today's weather</span><button id="sForecast" class="btn">Forecast</button></div>
       <div class="set-row"><span>Start again with a new egg</span><button id="sEgg" class="btn">New egg</button></div>
       <div class="set-row"><span>Test tools (skip time, hatch now)</span><button id="sTest" class="btn">${DEBUG ? "On" : "Off"}</button></div>
       <p style="font-size:.85rem;color:#8a6a5a">Skylar's Wonder Creatures is free, with no ads. Your game is saved on this device only. All creatures, pictures, music and sounds are original.</p>
-      <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`);
+      <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`, null, "settings", true);
+    swipeToClose($("overlayBox"));
+    document.getElementById("sNotify").addEventListener("click", async (e) => {
+      const btn = e.currentTarget, note = document.getElementById("sNotifyNote");
+      const r = await setNotify(!state.notify);
+      btn.textContent = state.notify ? "On 🔔" : "Off";
+      const msg = { background: "On. You'll get a heads-up about 10 minutes before, while the game is open. As an installed app, you may also get a gentle daily heads-up when it's closed.",
+        open: "On. You'll get a heads-up about 10 minutes before, while the game is open in the background. This device can't send them when the game is closed.",
+        denied: "Notifications are blocked for this game in your browser settings. You'll still see a heads-up inside the game.",
+        unsupported: "This browser can't show notifications here. You'll still see a heads-up inside the game.", off: "" }[r] || "";
+      note.textContent = msg; note.classList.toggle("hidden", !msg);
+    });
+    document.getElementById("sForecast").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; navDone(); forecastCard(false); });
     document.getElementById("sOn").addEventListener("click", (e) => { s.on = !s.on; state.soundChosen = true; A.set(s); save(); e.target.textContent = s.on ? "On 🔊" : "Off 🔇"; if (s.on) A.play("sparkle"); render(); });
     document.getElementById("sMusic").addEventListener("input", (e) => { s.music = +e.target.value; A.set(s); save(); });
     document.getElementById("sSfx").addEventListener("input", (e) => { s.sfx = +e.target.value; A.set(s); save(); A.play("pop"); });
@@ -643,7 +725,7 @@
       if (!DEBUG) $("debug").classList.add("hidden");
       render(); toast(DEBUG ? "Test tools are under the buttons." : "Test tools hidden.");
     });
-    document.getElementById("sEgg").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; confirmNewEgg(); });
+    document.getElementById("sEgg").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; navDone(); confirmNewEgg(); });
   }
 
   // ---------- Intro story (plays at the start and before each new egg) ----------
@@ -674,6 +756,16 @@
     <g fill="#4E4A7A" opacity=".7"><path d="M10 180 L40 70 L70 180Z"/><path d="M90 180 L130 50 L170 180Z"/><path d="M230 180 L262 80 L294 180Z"/><path d="M330 180 L365 60 L400 180Z"/></g>
     <rect x="0" y="176" width="400" height="64" fill="#5D8A5A"/><path d="M0 214 Q200 190 400 214 V240 H0Z" fill="#C9A77A"/>`;
   const STORY = [
+    { cap: "After the rain, a rainbow shone over the sanctuary…", badge: true,
+      svg: () => STORY_SVG + `<defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD6FF"/><stop offset="1" stop-color="#FFF4D6"/></linearGradient></defs>
+        <rect width="400" height="240" fill="url(#rsky)"/>
+        <g class="st-rainbow" fill="none" stroke-width="8">${["#FF6B6B", "#FFB04A", "#FFE45C", "#7DD37A", "#6BB8FF", "#B08CF0"].map((c, i) => `<path pathLength="1" d="M${30 + i * 7} 176 A${170 - i * 7} ${140 - i * 7} 0 0 1 ${370 - i * 7} 176" stroke="${c}"/>`).join("")}</g>
+        <path d="M0 160 Q100 138 200 156 T400 150 V240 H0Z" fill="#9CCB6A"/>
+        <g><rect x="160" y="128" width="80" height="50" fill="#F5E1C8"/><path d="M152 132 L200 100 L248 132Z" fill="#E86A6A"/><rect x="190" y="150" width="18" height="28" rx="7" fill="#A87C58"/><rect x="170" y="140" width="14" height="12" fill="#FFD27A"/><rect x="218" y="140" width="14" height="12" fill="#FFD27A"/></g>
+        <path d="M0 196 Q200 176 400 198 V240 H0Z" fill="#86B95A"/>
+        <g class="st-clouds"><rect width="400" height="240" fill="#5A6478"/><g fill="#7A8498"><ellipse cx="80" cy="40" rx="90" ry="30"/><ellipse cx="260" cy="30" rx="120" ry="34"/><ellipse cx="380" cy="60" rx="70" ry="26"/></g>
+          <g class="st-rain" stroke="#BFD9F2" stroke-width="2" stroke-linecap="round">${Array.from({ length: 40 }, (_, i) => `<line x1="${(i * 37) % 400}" y1="${(i * 53) % 240}" x2="${(i * 37) % 400 - 4}" y2="${(i * 53) % 240 + 12}"/>`).join("")}</g></g>
+        <g class="st-shine" fill="#FFE07A"><path d="M90 90 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z"/><path d="M310 80 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2z"/></g></svg>` },
     { cap: "One misty evening, Skylar was walking home through the woods.",
       svg: () => STORY_SVG + WOODS + `<g class="st-walk"><g transform="translate(0 70) scale(.85)">${girl()}</g></g></svg>` },
     { cap: "Under the old oak tree, something was glowing…",
@@ -704,6 +796,7 @@
     let i = 0, timer = null, ended = false;
     A.setScene("story");
     const close = openOverlay(`<div class="story-frame"><div id="storyStage" class="story-stage"></div><p id="storyCap" class="story-cap"></p></div>
+      <div id="storyBadge" class="new-badge story-badge hidden">New: Weather Wonders · v${VERSION}</div>
       <div id="storyDots" class="story-dots">${STORY.map(() => "<i></i>").join("")}</div>
       <div class="btn-row"><button id="storySkip" class="btn">Skip</button><button id="storyNext" class="btn primary">Next</button></div>`, () => {
       ended = true; clearTimeout(timer); renderedKey = ""; if (onDone) onDone();
@@ -713,6 +806,7 @@
       const st = document.getElementById("storyStage"); if (!st || ended) return;
       st.innerHTML = STORY[i].svg(); st.classList.remove("fade"); void st.offsetWidth; st.classList.add("fade");
       document.getElementById("storyCap").textContent = STORY[i].cap;
+      document.getElementById("storyBadge").classList.toggle("hidden", !STORY[i].badge);
       document.querySelectorAll("#storyDots i").forEach((d, k) => d.classList.toggle("on", k <= i));
       const last = i === STORY.length - 1;
       const nb = document.getElementById("storyNext"); nb.textContent = last ? "Start caring" : "Next";
@@ -725,8 +819,365 @@
   }
 
   function intro() {
-    storyIntro(() => { state.introSeen = true; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
+    storyIntro(() => { state.introSeen = true; state.seenVersion = "2"; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
   }
+
+  // =====================================================================
+  // ---------- Weather Wonders (version 2) ----------
+  // =====================================================================
+  const W = window.SWC_WEATHER;
+  // Original item pictures (simple shapes, drawn for this game)
+  const ITEM_SVG = (() => {
+    const s = (inner) => `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    const umb = (c1, c2, extra) => s(`<path d="M4 20 Q20 2 36 20 Q32 17 28 20 Q24 17 20 20 Q16 17 12 20 Q8 17 4 20Z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M20 6 V32 Q20 36 16 35" stroke="#6b4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>${extra || ""}`);
+    const blank = (c1, c2, extra) => s(`<path d="M6 10 Q20 6 34 10 L32 32 Q20 36 8 32Z" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><path d="M8 16 H32 M7 23 H33" stroke="${c2}" stroke-width="1.5" stroke-dasharray="3 2"/>${extra || ""}`);
+    return {
+      umbrella: umb("#7CC8FF", "#3d8fd0"),
+      goldumbrella: umb("#FFD54A", "#C99A00", `<g fill="#fff"><circle cx="12" cy="14" r="1.3"/><circle cx="27" cy="11" r="1.1"/></g>`),
+      shelter: s(`<path d="M4 22 L20 7 L36 22Z" fill="#E8875A" stroke="#a5583a" stroke-width="1.5"/><rect x="8" y="21" width="24" height="13" fill="#F6D9A8" stroke="#a5583a" stroke-width="1.5"/><path d="M17 34 V26 Q20 23 23 26 V34" fill="#8a5a3c"/>`),
+      cocoa: s(`<path d="M9 14 H29 L27 33 Q26 35 24 35 H14 Q12 35 11 33Z" fill="#F7F2EA" stroke="#a07a5a" stroke-width="1.5"/><path d="M29 18 Q35 18 34 24 Q33 28 28 27" fill="none" stroke="#a07a5a" stroke-width="2"/><ellipse cx="19" cy="15" rx="9" ry="2.5" fill="#7a4a2a"/><path d="M15 10 q2 -3 0 -6 M21 10 q2 -3 0 -6" stroke="#d9c8b8" stroke-width="1.6" fill="none"/>`),
+      fan: s(`<path d="M20 32 L5 14 Q20 2 35 14Z" fill="#FFB0C8" stroke="#c46a8a" stroke-width="1.5"/><path d="M20 32 L10 10 M20 32 L20 6 M20 32 L30 10" stroke="#c46a8a" stroke-width="1.2"/><circle cx="20" cy="32" r="2.5" fill="#8a5a3c"/>`),
+      parasol: s(`<path d="M3 18 Q20 4 37 18Z" fill="#FFF3A0" stroke="#d9a800" stroke-width="1.5"/><path d="M10 18 L13 11 M20 18 V8 M30 18 L27 11" stroke="#d9a800" stroke-width="1"/><rect x="19" y="17" width="2.4" height="18" fill="#8a5a3c"/><ellipse cx="20" cy="36" rx="8" ry="2" fill="#000" opacity=".15"/>`),
+      shavedice: s(`<path d="M10 20 L20 36 L30 20Z" fill="#F6C06A" stroke="#b9853a" stroke-width="1.5"/><circle cx="14" cy="17" r="6" fill="#FFFFFF" stroke="#b9d9ef"/><circle cx="26" cy="17" r="6" fill="#FFB0C8"/><circle cx="20" cy="12" r="7" fill="#A9DBF7"/><circle cx="21" cy="6" r="2" fill="#e8556a"/>`),
+      blanket: blank("#FFCF8A", "#c98a3a"),
+      starblanket: blank("#5A5AB0", "#2e2e70", `<g fill="#FFE45C"><path d="M14 13 l1.2 2.6 2.8 .3 -2.1 1.9 .6 2.8 -2.5 -1.4 -2.5 1.4 .6 -2.8 -2.1 -1.9 2.8 -.3z"/><circle cx="26" cy="20" r="1.3"/><circle cx="18" cy="28" r="1.1"/><circle cx="28" cy="29" r="1.4"/></g>`),
+      scarf: s(`<path d="M6 14 Q20 22 34 14 L34 20 Q20 28 6 20Z" fill="#E86A6A" stroke="#a33" stroke-width="1.3"/><path d="M24 22 L26 36 L31 35 L29 21Z" fill="#E86A6A" stroke="#a33" stroke-width="1.3"/><path d="M10 17 V22 M16 19 V24 M22 20 V25" stroke="#fff" stroke-width="2"/>`),
+      bun: s(`<ellipse cx="20" cy="24" rx="14" ry="10" fill="#F2D2A0" stroke="#c49a5a" stroke-width="1.5"/><path d="M12 20 Q20 14 28 20" stroke="#c49a5a" stroke-width="1.3" fill="none"/><path d="M15 12 q2 -3 0 -6 M23 12 q2 -3 0 -6" stroke="#d9c8b8" stroke-width="1.6" fill="none"/>`),
+      windbreak: s(`<rect x="6" y="10" width="7" height="24" rx="2" fill="#B88F5E"/><rect x="16.5" y="8" width="7" height="26" rx="2" fill="#C9A06A"/><rect x="27" y="10" width="7" height="24" rx="2" fill="#B88F5E"/><path d="M5 17 H35 M5 27 H35" stroke="#8a6a3a" stroke-width="2"/>`),
+      burrow: s(`<path d="M3 34 Q6 12 20 12 Q34 12 37 34Z" fill="#9CC46A" stroke="#6a9a3a" stroke-width="1.5"/><path d="M12 34 Q12 22 20 22 Q28 22 28 34Z" fill="#4a3a2a"/>`),
+      hat: s(`<path d="M8 28 Q8 10 20 10 Q32 10 32 28Z" fill="#8FC8F0" stroke="#3d8fd0" stroke-width="1.5"/><rect x="6" y="26" width="28" height="7" rx="3" fill="#fff" stroke="#3d8fd0" stroke-width="1.2"/><circle cx="20" cy="8" r="4.5" fill="#fff" stroke="#3d8fd0" stroke-width="1.2"/>`)
+    };
+  })();
+  const WX_FOR = { rain: "rain", heat: "heat", snow: "snow", wind: "wind" };
+  const WX_WORD = { rain: "the rain", heat: "the heat", snow: "the snow", wind: "the wind" };
+  const BUBBLE = { huddle: "🌧️", shiver: "🥶", droop: "🥵", hide: "🍃" };
+  const MOOD_LINE = { calm: "A calm day at the sanctuary.", busy: "A busy weather day at the sanctuary!" };
+  function curWeather() { return W.weatherAt(state, now()); }
+  function timeText(ms) { return new Date(ms).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, " ").toUpperCase(); }
+  function dateText(ms) { return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+  function musicScene() {
+    const p = state.pet, e = curWeather();
+    if (e) return "wx-" + e.type;
+    const fam = p.stage === "egg" || p.stage === "gone" || !p.id ? null : P.PETS[p.id].family;
+    return fam ? fam + "-" + p.stage : "nest";
+  }
+
+  // ---- the weather layer over the scene ----
+  let wxKey = "";
+  function buildWeatherLayer(e, outdoors) {
+    const box = $("wx"), tint = $("wxTint"), sky = $("wxSky");
+    box.innerHTML = ""; sky.innerHTML = "";
+    const type = e ? e.type : "";
+    $("scene").dataset.wx = type;
+    tint.className = "wx-tint" + (type ? " t-" + type : "");
+    $("weather").classList.toggle("dim", !!type && ["rain", "snow", "meteor"].includes(type));
+    if (!type || !outdoors) return;
+    const add = (cls, n, f) => { for (let i = 0; i < n; i++) { const d = document.createElement("i"); d.className = cls; f(d, i); box.appendChild(d); } };
+    const r = Math.random;
+    if (type === "rain") add("drop", 46, d => { d.style.left = r() * 104 + "%"; d.style.animationDelay = -r() * 1.2 + "s"; d.style.animationDuration = 0.7 + r() * 0.5 + "s"; d.style.opacity = 0.5 + r() * 0.5; });
+    if (type === "rain") add("splash", 8, d => { d.style.left = r() * 100 + "%"; d.style.bottom = 2 + r() * 14 + "%"; d.style.animationDelay = -r() * 1.4 + "s"; });
+    if (type === "snow") add("flake", 34, d => { d.style.left = r() * 100 + "%"; d.style.animationDelay = -r() * 9 + "s"; d.style.animationDuration = 6 + r() * 5 + "s"; const z = 4 + r() * 6; d.style.width = d.style.height = z + "px"; });
+    if (type === "wind") {
+      add("leaf", 12, d => { d.style.top = r() * 80 + "%"; d.style.animationDelay = -r() * 4 + "s"; d.style.animationDuration = 2.2 + r() * 2 + "s"; d.style.background = ["#7DBB6A", "#E9A46A", "#C9DC72", "#F2C230"][Math.floor(r() * 4)]; });
+      add("gust", 6, d => { d.style.top = 10 + r() * 70 + "%"; d.style.animationDelay = -r() * 3 + "s"; d.style.animationDuration = 1.4 + r() * 1.4 + "s"; });
+    }
+    if (type === "heat") { add("haze", 3, (d, i) => { d.style.bottom = i * 12 + "%"; d.style.animationDelay = -i * 1.3 + "s"; }); sky.innerHTML = `<div class="sun-glow"></div>`; }
+    if (type === "rainbow") sky.innerHTML = `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice"><g class="rb" fill="none" stroke-width="10" opacity=".75">${["#FF6B6B", "#FFB04A", "#FFE45C", "#7DD37A", "#6BB8FF", "#B08CF0"].map((c, i) => `<path d="M30 250 A170 170 0 0 1 370 250" stroke="${c}" transform="translate(0 ${i * 10}) scale(1 ${1 - i * 0.03})"/>`).join("")}</g></svg>`;
+    if (type === "meteor") add("meteor", 7, d => { d.style.left = 20 + r() * 80 + "%"; d.style.top = r() * 30 + "%"; d.style.animationDelay = -r() * 4 + "s"; d.style.animationDuration = 2.6 + r() * 2.4 + "s"; });
+    if (type === "meteor") add("star", 18, d => { d.style.left = r() * 100 + "%"; d.style.top = r() * 55 + "%"; d.style.animationDelay = -r() * 3 + "s"; });
+  }
+
+  // ---- what the pet does in the weather ----
+  function renderWeather() {
+    const p = state.pet, e = curWeather();
+    const live = p.stage !== "egg" && p.stage !== "gone" && !!p.id;
+    const key = (e ? e.id : "none") + ":" + (live ? "out" : "in") + ":" + p.stage;
+    if (key !== wxKey) { wxKey = key; buildWeatherLayer(e, live); A.setScene(musicScene()); itemsKey = ""; itemsHiddenUntil = 0; }
+    renderChip(e);
+    const pet = $("pet"), prop = $("wxProp");
+    const need = live ? W.needs(state) : null;
+    const react = need && !p.asleep && !p.sick ? (need.bad && need.cover.done ? "snug" : need.reaction) : (e && e.rare && live && !p.asleep ? "sky" : "");
+    const cls = "wx-" + react;
+    if (pet.dataset.wx !== cls) {
+      ["wx-huddle", "wx-shiver", "wx-droop", "wx-bask", "wx-splash", "wx-snowman", "wx-windride", "wx-hide", "wx-chase", "wx-sway", "wx-play", "wx-snug", "wx-sky"].forEach(c => pet.classList.remove(c));
+      if (react) pet.classList.add(cls);
+      pet.dataset.wx = cls;
+    }
+    // little extras beside the pet: the item keeping it cosy, a snowman, a leaf to hide under
+    const c = need ? need.cover : null;
+    const coverItem = c && c.items.length ? c.items.find(k => W.ITEMS[k].kind === "main") || c.items[0] : null;
+    const propKey = (coverItem || "") + "|" + (react === "snowman" ? "sm" : react === "hide" ? "leaf" : "");
+    if (prop.dataset.k !== propKey) {
+      prop.dataset.k = propKey;
+      let h = "";
+      if (coverItem) h += `<div class="cover-item ${W.ITEMS[coverItem].w}">${ITEM_SVG[coverItem]}</div>`;
+      if (react === "snowman") h += `<svg class="snowman" viewBox="0 0 30 40"><circle cx="15" cy="29" r="10" fill="#fff" stroke="#b9d9ef"/><circle cx="15" cy="13" r="7" fill="#fff" stroke="#b9d9ef"/><circle cx="12.5" cy="12" r="1" fill="#333"/><circle cx="17.5" cy="12" r="1" fill="#333"/><path d="M15 14 l5 1.5 -5 1z" fill="#FF9A4D"/></svg>`;
+      if (react === "hide") h += `<svg class="leafhide" viewBox="0 0 60 40"><path d="M4 34 Q10 4 56 6 Q50 36 4 34Z" fill="#7DBB6A" stroke="#4f8a3a" stroke-width="2"/><path d="M8 32 Q30 20 52 8" stroke="#4f8a3a" stroke-width="1.6" fill="none"/></svg>`;
+      prop.innerHTML = h;
+    }
+    renderItems(need);
+  }
+  function renderChip(e) {
+    const chip = $("wxChip");
+    let t;
+    if (e) { const left = Math.max(1, Math.ceil((e.end - now()) / G.MIN)); t = `${W.ICON[e.type]} ${W.NAME[e.type]}${e.rare ? "!" : ""} · ${left} min`; }
+    else t = "🌤️ Forecast";
+    if (chip.textContent !== t) chip.textContent = t;
+  }
+
+  // ---- items popping up around the pet ----
+  let itemsKey = "", itemsHiddenUntil = 0;
+  function itemChoices(need) {
+    const owned = state.items.owned, type = need.type;
+    const right = [];
+    const ownedMains = need.mains.filter(k => owned[k]).concat(Object.keys(W.ITEMS).filter(k => W.ITEMS[k].special && owned[k] && W.ITEMS[k].w === type));
+    if (ownedMains.length) right.push(...ownedMains.slice(0, 2)); else right.push(need.mains[0]);
+    if (need.comfort && (owned[need.comfort] || need.fussy)) right.push(need.comfort);
+    const wrongPool = Object.keys(W.ITEMS).filter(k => W.ITEMS[k].w !== type && !W.ITEMS[k].special);
+    const ownedWrong = wrongPool.filter(k => owned[k]), otherWrong = wrongPool.filter(k => !owned[k] && W.ITEMS[k].kind === "main");
+    const seed = W.hash(need.event.id);
+    const pick = (arr, n) => arr.slice().sort((a, b) => (W.hash(a + seed) % 97) - (W.hash(b + seed) % 97)).slice(0, n);
+    let wrong = pick(ownedWrong, 2); if (wrong.length < 2) wrong = wrong.concat(pick(otherWrong, 2 - wrong.length));
+    const all = right.concat(wrong);
+    return pick(all, all.length).map(k => ({ key: k, right: W.ITEMS[k].w === type, borrowed: !owned[k] }));
+  }
+  function renderItems(need) {
+    const box = $("wxItems");
+    const p = state.pet;
+    const show = need && need.bad && !need.cover.done && now() >= itemsHiddenUntil && p.stage !== "gone";
+    const key = show ? need.event.id + ":" + need.cover.items.join(",") : "";
+    if (key === itemsKey) { if (show) placeItems(); return; }
+    itemsKey = key; box.innerHTML = "";
+    if (!show) return;
+    const hints = state.items.hints || (state.items.hints = {});
+    const glow = (hints[need.type] || 0) < 3;
+    for (const it of itemChoices(need)) {
+      if (need.cover.items.includes(it.key)) continue;
+      const b = document.createElement("button");
+      b.className = "wx-item" + (glow && it.right ? " glow" : "");
+      b.dataset.k = it.key;
+      b.setAttribute("aria-label", W.ITEMS[it.key].name + (it.borrowed ? " (borrowed from Skylar)" : ""));
+      b.innerHTML = ITEM_SVG[it.key] + (it.borrowed ? `<span class="borrow">Skylar's</span>` : "");
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); giveItem(it.key); });
+      b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      box.appendChild(b);
+    }
+    placeItems();
+  }
+  function placeItems() {
+    const btns = $("wxItems").children; const n = btns.length; if (!n) return;
+    const left = parseFloat($("petWrap").style.left || "50");
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.15 + 0.7 * (n === 1 ? 0.5 : i / (n - 1)));
+      const x = Math.max(9, Math.min(91, left - Math.cos(a) * 30));
+      const y = 64 - Math.sin(a) * 40;
+      btns[i].style.left = x + "%"; btns[i].style.top = y + "%";
+    }
+  }
+  function giveItem(k) {
+    if (overlayOpen) return;
+    G.tick(state, now());
+    const r = W.giveItem(state, k, now());
+    save();
+    say(r.msg);
+    if (r.wrong) { A.play("refuse"); petAnim("act-refuse", 600); itemsHiddenUntil = now() + 90 * 1000; toast("Not quite. The items will pop up again soon.", 2600); }
+    else if (r.ok) {
+      A.play(r.done ? "sparkle" : "pop"); fx(r.done ? "💛" : "✨", r.done ? 3 : 1); petAnim("act-wiggle happy", 1100);
+      if (r.done) { const h = state.items.hints || (state.items.hints = {}); const t = curWeather(); if (t) h[t.type] = (h[t.type] || 0) + 1; setTimeout(voice, 300); }
+    }
+    itemsKey = "dirty"; render();
+  }
+
+  // ---- weather happenings ----
+  function weatherEvents(evs) {
+    const q = [];
+    const rare = evs.filter(e => e.type === "wxStart" && e.w.rare);
+    // play the newest special event; older ones wait in the memories album
+    if (rare.length) {
+      const last = rare[rare.length - 1];
+      const entry = (state.album || []).find(a => a.id === last.w.id);
+      if (entry && !entry.seen) q.push(() => cutscene(entry, now() > entry.end));
+    }
+    for (const e of evs) {
+      if (e.type === "wxStart" && !e.w.rare && now() < e.w.end) {
+        const p = state.pet, live = p.id && p.stage !== "egg" && p.stage !== "gone";
+        const f = live ? W.feel(p.id, e.w.type) : 0;
+        A.play(e.w.type === "wind" ? "whoosh" : e.w.type === "rain" ? "splash" : "sparkle");
+        if (live && f < 0) say(`${W.ICON[e.w.type]} ${W.NAME[e.w.type]}! ${p.id} doesn't like ${WX_WORD[e.w.type]}. Tap the right item to help it.`);
+        else if (live && f > 0) say(`${W.ICON[e.w.type]} ${W.NAME[e.w.type]}! ${p.id} loves this weather.`);
+        else say(`${W.ICON[e.w.type]} ${W.NAME[e.w.type]} at the sanctuary.`);
+      }
+      if (e.type === "wxEnd" && e.tokens) toast(`+${e.tokens} weather token${e.tokens > 1 ? "s" : ""} for helping through ${WX_WORD[e.w.type]}`, 3200);
+      if (e.type === "wxEnd" && e.drop) q.push(() => itemScene(e.drop, `Found after the ${W.NAME[e.w.type].toLowerCase()}!`));
+      if (e.type === "itemUnlocked") q.push(() => itemScene(e.key, "Unlocked with weather tokens!"));
+    }
+    return q;
+  }
+  function itemScene(k, line) {
+    A.play("fanfare");
+    const it = W.ITEMS[k];
+    openOverlay(`<h2 style="text-align:center">New weather item!</h2>
+      <div class="item-show">${ITEM_SVG[k]}</div>
+      <div class="evo-banner">${it.name}</div>
+      <p style="text-align:center">${line} It helps in ${WX_WORD[it.w]}${it.kind === "comfort" ? " as a cosy treat" : ""}.</p>
+      <div class="btn-row"><button class="btn" id="seeShelf">See the shelf</button><button class="btn primary" data-close>Lovely!</button></div>`);
+    document.getElementById("seeShelf").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; openBook(null, "shelf"); });
+  }
+
+  // ---- the forecast (first visit each day) ----
+  function forecastCard(auto) {
+    const f = W.forecastText(now());
+    state.wx.forecastDay = W.dayKey(now()); save();
+    openOverlay(`<h2>${auto ? "Good day! " : ""}Today's weather</h2>
+      <p>${MOOD_LINE[f.mood]}</p>
+      <ul class="fc-list">${f.lines.map(l => `<li>${l}</li>`).join("") || "<li>🌤️ Clear skies all day</li>"}</ul>
+      ${f.magic ? `<p class="fc-magic">✨ Skylar has a feeling something magical might happen ${f.magic}…</p>` : ""}
+      <p class="fc-note">When the weather turns, items pop up around your pet. Pick the one that helps.</p>
+      <div class="btn-row"><button class="btn primary" data-close>Thanks, Skylar</button></div>`);
+  }
+
+  // ---- special event scene: old friends come to watch the sky ----
+  function cutscene(entry, missed) {
+    entry.seen = true; save();
+    const type = entry.type;
+    const visitors = (entry.visitors || []).filter(id => P.PETS[id]);
+    const host = entry.pet && P.PETS[entry.pet] ? entry.pet : null;
+    // arrange: families sit together, friendly pets mingle
+    const friendly = (id) => { const t = W.persona(id).tag; return !t || t === "cheeky" || t === "splashy"; };
+    const groups = { fire: [], ice: [], spark: [] }, mixers = [];
+    visitors.forEach(id => { (friendly(id) && W.hash(id + entry.id) % 2 ? mixers : groups[P.PETS[id].family]).push(id); });
+    const order = [...groups.fire, ...groups.ice, ...groups.spark];
+    mixers.forEach((id, i) => order.splice(W.hash(id + i) % (order.length + 1), 0, id));
+    const n = order.length;
+    const rows = n <= 8 ? 1 : n <= 18 ? 2 : n <= 30 ? 3 : 4;
+    const perRow = Math.ceil(n / rows);
+    const size = Math.max(8.5, Math.min(19, 92 / Math.max(perRow, 4)));
+    let html = "";
+    order.forEach((id, i) => {
+      const row = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, n - row * perRow);
+      const x = (col + 0.5) / inRow * 100;
+      const y = 50 + row * (30 / rows) + (W.hash(id) % 5);
+      const sz = size * (1 + row * 0.12);
+      const per = W.persona(id);
+      const fav = per.fav === type;
+      const social = friendly(id);
+      const act = fav ? "watch" : social ? ["nuzzle", "hop", "wave"][W.hash(id + type) % 3] : (W.hash(id) % 2 ? "wander" : "watch");
+      const from = x < 50 ? "l" : "r";
+      html += `<div class="vis ${act} from-${from}" style="left:${x}%;top:${y}%;width:${sz}%;--d:${(i % 12) * 0.12}s;z-index:${10 + row}">${P.petSVG(id)}</div>`;
+    });
+    const hostHtml = host ? `<div class="vis host" style="left:50%;top:${rows > 2 ? 70 : 66}%;width:${Math.max(16, size * 1.5)}%;z-index:30">${P.petSVG(host)}</div>` : "";
+    const skyArt = type === "rainbow"
+      ? `<svg class="cs-sky" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="csr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD6FF"/><stop offset="1" stop-color="#FFF4D6"/></linearGradient></defs><rect width="400" height="240" fill="url(#csr)"/>
+          <g class="cs-rainbow" fill="none" stroke-width="9">${["#FF6B6B", "#FFB04A", "#FFE45C", "#7DD37A", "#6BB8FF", "#B08CF0"].map((c, i) => `<path pathLength="1" d="M${20 + i * 8} 190 A${180 - i * 8} ${160 - i * 8} 0 0 1 ${380 - i * 8} 190" stroke="${c}"/>`).join("")}</g>
+          <g fill="#fff" opacity=".9"><ellipse cx="60" cy="190" rx="50" ry="16"/><ellipse cx="340" cy="190" rx="54" ry="16"/></g>
+          <path d="M0 150 Q100 128 200 146 T400 140 V240 H0Z" fill="#9CCB6A"/><path d="M0 182 Q200 160 400 184 V240 H0Z" fill="#86B95A"/></svg>`
+      : `<svg class="cs-sky" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="csm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A1A48"/><stop offset="1" stop-color="#5A4A8A"/></linearGradient></defs><rect width="400" height="240" fill="url(#csm)"/>
+          <g fill="#fff">${Array.from({ length: 30 }, (_, i) => `<circle class="tw" style="animation-delay:${-(i % 7) * 0.4}s" cx="${(W.hash("s" + i) % 400)}" cy="${(W.hash("y" + i) % 120)}" r="${1 + (i % 3) * 0.5}"/>`).join("")}</g>
+          <circle cx="330" cy="40" r="14" fill="#FFF6D0"/>
+          <path d="M0 150 Q100 128 200 146 T400 140 V240 H0Z" fill="#3E5A6E"/><path d="M0 182 Q200 160 400 184 V240 H0Z" fill="#33505E"/></svg>
+          <div class="cs-meteors">${Array.from({ length: 9 }, (_, i) => `<i style="left:${30 + (W.hash("m" + i) % 70)}%;top:${W.hash("t" + i) % 25}%;animation-delay:${2.6 + i * 0.85}s"></i>`).join("")}</div>`;
+    const cap1 = type === "rainbow" ? "A rainbow over the sanctuary!" : "A meteor shower over the sanctuary!";
+    const cap2 = n ? `${n} old friend${n > 1 ? "s" : ""} came to watch the sky together.` : "A magical moment at the sanctuary.";
+    const prevScene = musicScene();
+    A.setScene("wx-" + type);
+    let done = false; const timers = [];
+    const close = openOverlay(`<div class="cs-frame ${type}${missed ? " missed" : ""}" id="csFrame">
+        ${skyArt}<div class="cs-crowd">${html}${hostHtml}</div>
+        <div class="cs-hearts" id="csHearts"></div>
+        ${missed ? `<div class="cs-missed"><div>You missed something special!</div><small>${dateText(entry.at)}, ${timeText(entry.at)}</small></div>` : ""}
+      </div>
+      <p class="cs-cap" id="csCap">${missed ? "" : cap1}</p>
+      <div class="btn-row"><button class="btn primary hidden" id="csDone" data-close>${missed ? "So lovely!" : "Wonderful!"}</button></div>`,
+    () => { done = true; timers.forEach(clearTimeout); A.setScene(prevScene === "wx-" + type ? musicScene() : musicScene()); }, "cut");
+    const frame = document.getElementById("csFrame");
+    const at = (ms, f) => timers.push(setTimeout(() => { if (!done) f(); }, ms + (missed ? 2600 : 0)));
+    at(0, () => { frame.classList.add("go"); document.getElementById("csCap").textContent = cap1; A.play("sparkle"); });
+    at(3500, () => { document.getElementById("csCap").textContent = cap2; const hb = document.getElementById("csHearts"); for (let i = 0; i < 12; i++) { const h = document.createElement("i"); h.textContent = i % 3 ? "💛" : "✨"; h.style.left = 8 + Math.random() * 84 + "%"; h.style.animationDelay = Math.random() * 2 + "s"; hb.appendChild(h); } A.play("purr"); });
+    at(7000, () => { if (host) { const i = P.PETS[host]; A.voice(i.family, i.stage, i.branch); } });
+    at(11000, () => { frame.classList.add("bye"); document.getElementById("csCap").textContent = "Time to go home. Everyone waves goodbye!"; A.play("goodbye"); });
+    at(15000, () => { frame.classList.add("end"); document.getElementById("csCap").textContent = "Saved in your memories album. 📖"; document.getElementById("csDone").classList.remove("hidden"); });
+  }
+
+  // ---- what's new (returning players) ----
+  function whatsNew(onDone) {
+    openOverlay(`<h2>What's new in version 2.0.0</h2>
+      <div class="new-badge">New: Weather Wonders</div>
+      <ul class="fc-list">
+        <li>🌧️ Rain, heat, snow and wind now visit the sanctuary. Each pet feels them in its own way.</li>
+        <li>☂️ Weather items pop up around your pet. Pick the right one, earn tokens and unlock more for the item shelf.</li>
+        <li>🌈 Rare rainbows and meteor showers, when your old friends come back to watch the sky.</li>
+        <li>📖 A memories album to watch those moments again, and a new health meter.</li>
+        <li>📱 Turn your device sideways for a full-screen view with floating buttons.</li>
+      </ul>
+      <div class="btn-row"><button class="btn primary" data-close>Let's go!</button></div>`, onDone);
+  }
+
+  // ---- heads-up before special events ----
+  let headsUpTimer = null;
+  function scheduleHeadsUp() {
+    clearTimeout(headsUpTimer);
+    const nxt = W.nextEvent(state, now(), true, 26 * G.HOUR);
+    if (!nxt) return;
+    const wait = nxt.start - 10 * G.MIN - now();
+    if (wait < 0 || wait > 24 * G.HOUR) return;
+    headsUpTimer = setTimeout(() => {
+      const msg = nxt.type === "rainbow" ? "A rainbow is coming to the sanctuary soon! 🌈" : "A meteor shower is coming to the sanctuary soon! 🌠";
+      toast(msg, 5000);
+      if (state.notify) notify(msg);
+    }, wait);
+  }
+  function notify(body) {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const opts = { body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "swc-special" };
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification("Skylar's Wonder Creatures", opts)).catch(() => {});
+      else new Notification("Skylar's Wonder Creatures", opts);
+    } catch (e) { /* not supported here */ }
+  }
+  async function setNotify(on) {
+    if (!on) { state.notify = false; save(); try { const r = await navigator.serviceWorker.ready; if (r.periodicSync) await r.periodicSync.unregister("swc-heads-up"); } catch (e) { /* ignore */ } return "off"; }
+    if (!("Notification" in window)) return "unsupported";
+    let perm = Notification.permission;
+    try { if (perm === "default") perm = await Notification.requestPermission(); } catch (e) { perm = "denied"; }
+    if (perm !== "granted") { state.notify = false; save(); return perm === "denied" ? "denied" : "unsupported"; }
+    state.notify = true; save(); scheduleHeadsUp();
+    // when installed, Chrome may also wake the app about once a day for a gentle heads-up
+    try {
+      const r = navigator.serviceWorker && await Promise.race([navigator.serviceWorker.ready, new Promise(res => setTimeout(() => res(null), 1500))]);
+      if (r && r.periodicSync) { const st = await navigator.permissions.query({ name: "periodic-background-sync" }); if (st.state === "granted") { await r.periodicSync.register("swc-heads-up", { minInterval: 12 * G.HOUR }); return "background"; } }
+    } catch (e) { /* not supported */ }
+    return "open";
+  }
+
+  // ---- back button and swipe close the book and settings ----
+  let navOpen = false, navClosing = false;
+  function navPush() { if (navOpen) return; try { history.pushState({ swc: "panel" }, ""); navOpen = true; } catch (e) { navOpen = false; } }
+  function navDone() { if (!navOpen) return; navOpen = false; if (!navClosing) { navClosing = true; try { history.back(); } catch (e) { /* ignore */ } setTimeout(() => { navClosing = false; }, 400); } }
+  window.addEventListener("popstate", () => {
+    if (navClosing) { navClosing = false; return; }
+    if (navOpen) { navOpen = false; navClosing = true; const c = $("overlayBox").querySelector("[data-close]"); if (c && !c.classList.contains("hidden") && !$("overlay").classList.contains("hidden")) c.click(); navClosing = false; }
+  });
+  function swipeToClose(box) {
+    let x0 = null, y0 = 0, t0 = 0;
+    const start = (x, y) => { x0 = x; y0 = y; t0 = Date.now(); };
+    const end = (x, y) => {
+      if (x0 === null) return; const dx = x - x0, dy = y - y0; x0 = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 60 && Date.now() - t0 < 700) { const c = box.querySelector("[data-close]"); if (c) c.click(); }
+    };
+    box.addEventListener("touchstart", e => { if (e.touches.length === 1 && !e.target.closest("input")) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    box.addEventListener("touchend", e => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); }, { passive: true });
+  }
+
+  // ---- sideways: full-screen view with floating buttons ----
+  function setControlsHidden(hide) {
+    document.documentElement.classList.toggle("hideui", hide);
+    $("tapCatch").classList.toggle("hidden", !hide);
+    store.set("swc-hide-ui", hide ? "1" : "0");
+  }
+  $("uiToggle").addEventListener("click", () => { setControlsHidden(true); toast("Tap anywhere to bring the buttons back.", 2200); });
+  // the tap that brings the buttons back is caught here, so it never reaches the pet
+  $("tapCatch").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("tapCatch").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); setControlsHidden(false); });
 
   // ---------- Wandering ----------
   function wander() {
@@ -744,6 +1195,7 @@
     $("pet").classList.toggle("flip", next < cur);
     wrap.style.left = next + "%";
     if (Math.random() < 0.12 * tr.jump) setTimeout(() => { if (!busy) petAnim("act-hop", 950); }, 600);
+    placeItems();
   }
 
   // ---------- Debug tools (open the game with ?debug=1) ----------
@@ -755,6 +1207,9 @@
         ["Hatch now", () => { if (state.pet.stage === "egg") { state.pet.eggStart = now() - G.CFG.EGG_MS; tickNow(); } }],
         ["+50 growth", () => { state.pet.growth += 50; const r = G.act(state, "pet", {}, now()); handleEvents(r.events); save(); render(); }],
         ["Catch cold", () => { if (state.pet.stage !== "egg") { state.pet.sick = { kind: "cold", since: now(), medicated: false }; save(); render(); } }],
+        ...["rain", "heat", "snow", "wind", "rainbow", "meteor"].map(w => [W.ICON[w] + " " + w, () => { W.clearForced(state, now()); G.tick(state, now()); W.force(state, w, now(), w === "rainbow" || w === "meteor" ? 15 : 20); tickNow(); }]),
+        ["Clear weather", () => { W.clearForced(state, now()); tickNow(); }],
+        ["+5 tokens", () => { const ev = []; state.items.tokens += 5; W.unlockCheck(state, now(), ev); save(); handleEvents(ev); render(); }],
         ["Unlock all cards", () => { P.ORDER.forEach(id => { if (!state.collection[id]) state.collection[id] = new Date(now()).toISOString(); }); save(); }],
         ["Reset all", (e) => {
           const b = e.currentTarget;
@@ -766,7 +1221,7 @@
       const info = document.createElement("div"); info.className = "dbg-info"; info.id = "dbgInfo"; box.appendChild(info);
     }
     const p = state.pet;
-    $("dbgInfo").textContent = `stage=${p.stage} id=${p.id} growth=${Math.round(p.growth)} egg=${JSON.stringify(p.eggScores)}\nstyle=${JSON.stringify(p.style)} champ=${JSON.stringify(p.champ)}\nmeters=${JSON.stringify(Object.fromEntries(Object.entries(p.meters).map(([k, v]) => [k, Math.round(v)])))} poops=${p.poops.length} sick=${p.sick ? p.sick.kind : "no"} asleep=${p.asleep}\nult scores=${JSON.stringify(G.ultScores(p))} cards=${Object.keys(state.collection).length}`;
+    $("dbgInfo").textContent = `stage=${p.stage} id=${p.id} growth=${Math.round(p.growth)} egg=${JSON.stringify(p.eggScores)}\nstyle=${JSON.stringify(p.style)} champ=${JSON.stringify(p.champ)}\nmeters=${JSON.stringify(Object.fromEntries(Object.entries(p.meters).map(([k, v]) => [k, Math.round(v)])))} poops=${p.poops.length} sick=${p.sick ? p.sick.kind : "no"} asleep=${p.asleep} health=${Math.round(p.health)}\nweather=${curWeather() ? curWeather().type : "none"} tokens=${state.items.tokens} items=${Object.keys(state.items.owned).join(",")} album=${(state.album || []).length}\nult scores=${JSON.stringify(G.ultScores(p))} cards=${Object.keys(state.collection).length}`;
   }
   function skip(ms) { timeOffset += ms; store.set("swc-debug-offset", String(timeOffset)); tickNow(true); }
 
@@ -799,10 +1254,23 @@
     const de = document.documentElement, app = $("app");
     const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
     if (!vw || !vh) return;
-    const wide = vw > vh * 1.15 && vw >= 700;
-    de.classList.toggle("wide", wide);
+    // held sideways (or a wide computer screen): full-screen pet view with floating buttons
+    const land = vw > vh * 1.05;
+    de.classList.toggle("land", land);
+    de.classList.remove("wide");
+    if (!land) { setControlsHidden(false); $("uiToggle").classList.add("hidden"); }
+    else { $("uiToggle").classList.remove("hidden"); if (store.get("swc-hide-ui") === "1") setControlsHidden(true); }
+    if (land) {
+      const z = Math.max(0.62, Math.min(2.2, Math.min(vh / 560, vw / 900)));
+      de.style.setProperty("--z", z.toFixed(3));
+      // the pet keeps the same size compared with the height of the screen
+      de.style.setProperty("--pwf", Math.min(1, (vh / 0.82) / vw).toFixed(3));
+      placeItems();
+      return;
+    }
+    de.style.setProperty("--pwf", "1");
     de.style.setProperty("--z", "1");
-    const baseW = (wide ? 920 : 480) + 24;
+    const baseW = 480 + 24;
     const h = app.offsetHeight;
     let z = vw / baseW;
     if (h > 0) z = Math.min(z, vh / h);
@@ -827,9 +1295,13 @@
   // first tap, so a "Tap to start" screen catches that tap.
   function startGame() {
     A.set(state.sound);
-    if (!state.introSeen) intro();
+    const firstToday = state.wx.forecastDay !== W.dayKey(now());
+    if (!state.introSeen) { intro(); state.wx.forecastDay = W.dayKey(now()); }
+    else if (state.seenVersion !== "2") { overlayQueue.push(() => whatsNew(() => { state.seenVersion = "2"; save(); })); if (!overlayOpen) nextOverlay(); }
+    if (state.introSeen && firstToday) { overlayQueue.push(() => forecastCard(true)); if (!overlayOpen) nextOverlay(); }
     if (awayGap > 10 * G.MIN) awaySummary(startEvents, awayGap);
     handleEvents(startEvents);
+    scheduleHeadsUp();
   }
   function showStartScreen() {
     const el = document.createElement("div");
@@ -874,5 +1346,6 @@
   }, 1000);
   setInterval(save, 10000);
   setInterval(wander, 5000);
+  setInterval(scheduleHeadsUp, 30 * 60 * 1000);
   window.SWC_STATE = () => state;
 })();

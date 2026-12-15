@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#FFF6E8">
   <meta name="description" content="Skylar's Wonder Creatures: a free virtual pet game. Care for a lost egg and help it find its true form.">
   <title>Skylar's Wonder Creatures</title>
-  <meta name="claude:search" content="A cute virtual pet game in the browser. Care for a lost egg until it hatches, then feed, play, groom and heal your creature as it grows from rookie to champion to ultimate. Collect all 39 original creatures in a keeper's book. A classic pocket virtual pet style care game with original creatures.">
+  <meta name="claude:search" content="A cute virtual pet game in the browser. Care for a lost egg until it hatches, then feed, play, groom and heal your creature as it grows from rookie to champion to ultimate. Collect all 39 original creatures in a keeper's book. Help them through rain, heat, snow and wind, and watch rare rainbows and meteor showers. A classic pocket virtual pet style care game with original creatures.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="manifest" href="manifest.webmanifest">
@@ -24,6 +24,7 @@
         <button id="btnSound" class="icon-btn" aria-label="Sound on or off" title="Sound">🔇</button>
         <button id="btnBook" class="icon-btn" aria-label="Keeper's book" title="Keeper's book">📖</button>
         <button id="btnSettings" class="icon-btn" aria-label="Settings" title="Settings">⚙️</button>
+        <button id="uiToggle" class="icon-btn hidden" aria-label="Hide the buttons" title="Hide the buttons">⤢</button>
       </div>
     </header>
 
@@ -31,14 +32,20 @@
 
     <section id="scene" class="scene" aria-live="polite">
       <div id="sceneBg" class="scene-bg"></div>
+      <div id="wxSky" class="wx-sky"></div>
       <div id="weather" class="weather"></div>
+      <div id="wxTint" class="wx-tint"></div>
       <div id="poops" class="poops"></div>
       <div id="petWrap" class="pet-wrap">
+        <div id="wxProp" class="wx-prop"></div>
         <div id="bubble" class="bubble hidden"></div>
         <div id="pet" class="pet" role="button" tabindex="0" aria-label="Your pet. Tap to pet it."></div>
         <div id="zzz" class="zzz hidden">Z<span>z</span><span>z</span></div>
       </div>
+      <div id="wx" class="wx"></div>
+      <div id="wxItems" class="wx-items"></div>
       <div id="fx" class="fx"></div>
+      <button id="wxChip" class="wx-chip" aria-label="Weather and forecast">🌤️ Forecast</button>
       <div id="eggInfo" class="egg-info hidden"></div>
     </section>
 
@@ -64,6 +71,9 @@
     <footer id="credit" class="credit"></footer>
   </div>
 
+  <!-- When the buttons are hidden (sideways view), this catches the tap that brings them back -->
+  <div id="tapCatch" class="tap-catch hidden" aria-label="Show the buttons"></div>
+
   <!-- Choice menu for Feed, Play and Clean -->
   <div id="choiceBack" class="choice-back hidden"></div>
   <div id="choices" class="choices hidden" role="dialog" aria-label="Choose"></div>
@@ -75,6 +85,7 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="js/pets.js"></script>
+  <script src="js/weather.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/game.js"></script>

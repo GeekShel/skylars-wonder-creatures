@@ -355,4 +355,170 @@ html.wide #skylar { grid-area: skylar; }
 html.wide #debug { grid-area: debug; }
 html.wide #credit { grid-area: credit; }
 
+/* ---------- v2.0: Weather Wonders ---------- */
+.wx-sky { position: absolute; inset: 0; pointer-events: none; }
+.wx-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wx-sky .rb { animation: fadeIn 4s ease-out; }
+.wx-sky .sun-glow { position: absolute; inset: -20%; background: radial-gradient(circle at 80% 10%, #FFD27A 0%, #FFB04A55 25%, transparent 55%); animation: glow 3s ease-in-out infinite; }
+.wx-tint { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 4s ease, background 4s ease; }
+.wx-tint.t-rain { opacity: 1; background: linear-gradient(#55607688, #7a849822); }
+.wx-tint.t-heat { opacity: 1; background: radial-gradient(circle at 80% 0%, #FF9A4D55, #FFB04A22 60%, #FFB04A11); }
+.wx-tint.t-snow { opacity: 1; background: linear-gradient(#DDE9F766, #FFFFFF33); }
+.wx-tint.t-wind { opacity: 1; background: linear-gradient(#C9D9C933, transparent); }
+.wx-tint.t-rainbow { opacity: 1; background: linear-gradient(#FFFFFF22, transparent); }
+.wx-tint.t-meteor { opacity: 1; background: linear-gradient(#141440cc, #3a2e6a77 60%, #3a2e6a44); }
+.weather.dim { opacity: .25; transition: opacity 3s; }
+.wx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.wx i { position: absolute; display: block; }
+.wx .drop { top: -12%; width: 2px; height: 14px; background: linear-gradient(transparent, #CFE6FF); border-radius: 2px; animation: rainFall linear infinite; }
+.wx .splash { width: 10px; height: 4px; border: 1.5px solid #CFE6FFcc; border-top: none; border-radius: 0 0 50% 50%; animation: splashRing 1.4s ease-out infinite; }
+.wx .flake { top: -6%; border-radius: 50%; background: #fff; box-shadow: 0 0 4px #b9d9ef; animation: snowDrift linear infinite; }
+.wx .leaf { left: -8%; width: 12px; height: 7px; border-radius: 0 70% 0 70%; animation: leafBlow linear infinite; }
+.wx .gust { left: -30%; width: 26%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffffffcc, transparent); animation: gustBlow linear infinite; }
+.wx .haze { left: -10%; right: -10%; height: 22%; background: linear-gradient(transparent, #FFE2B033, transparent); filter: blur(2px); animation: hazeWave 3.6s ease-in-out infinite; }
+.wx .meteor { width: 70px; height: 2px; background: linear-gradient(90deg, #fff, transparent); border-radius: 2px; transform: rotate(-30deg); opacity: 0; animation: meteorFly linear infinite; }
+.wx .star { width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: twinkle 2.4s ease-in-out infinite; }
+
+.wx-chip { position: absolute; left: 8px; top: 8px; z-index: 6; border: none; background: #ffffffd9; border-radius: 12px; padding: 3px 9px; font-size: .78rem; font-weight: 700; box-shadow: 0 2px 0 #0001; }
+.egg-info:not(.hidden) ~ .wx-chip { top: auto; bottom: 8px; }
+.wx-items { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.wx-item { position: absolute; pointer-events: auto; width: 15%; max-width: 64px; aspect-ratio: 1; transform: translate(-50%, -50%); border: none; border-radius: 50%; background: #ffffffe6; box-shadow: 0 3px 0 #0002; padding: 7%; animation: itemPop .45s cubic-bezier(.2,.9,.3,1.4) backwards, floaty 2.4s ease-in-out .5s infinite; transition: left 2s ease-in-out, top 2s ease-in-out; }
+.wx-item svg { width: 100%; height: 100%; display: block; }
+.wx-item:nth-child(2) { animation-delay: .1s, .7s; } .wx-item:nth-child(3) { animation-delay: .2s, .9s; } .wx-item:nth-child(4) { animation-delay: .3s, 1.1s; }
+.wx-item.glow { box-shadow: 0 0 0 3px #FFD54A, 0 0 18px 6px #FFE89A; }
+.wx-item .borrow { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); font-size: .58rem; font-weight: 800; background: #fff; border-radius: 8px; padding: 0 5px; white-space: nowrap; color: var(--soft); }
+.wx-prop { position: absolute; inset: 0; pointer-events: none; }
+.wx-prop .cover-item { position: absolute; left: 50%; width: 70%; transform: translateX(-50%); z-index: 3; animation: fadeIn .6s; }
+.wx-prop .cover-item.rain { top: -46%; } .wx-prop .cover-item.heat { top: -40%; left: 82%; width: 52%; }
+.wx-prop .cover-item.snow { top: 48%; width: 80%; opacity: .92; } .wx-prop .cover-item.wind { top: 30%; left: -6%; width: 58%; }
+.wx-prop .snowman { position: absolute; right: -32%; bottom: 0; width: 34%; animation: fadeIn 1.2s; }
+.wx-prop .leafhide { position: absolute; left: -6%; top: -18%; width: 112%; z-index: 4; animation: leafWobble 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+
+/* pets react to the weather */
+.pet.wx-shiver .pet-svg { animation: shiverIdle .14s linear infinite; filter: saturate(.75) hue-rotate(10deg); }
+.pet.wx-huddle .pet-svg { animation: huddle 2.4s ease-in-out infinite; filter: saturate(.7) brightness(.95); }
+.pet.wx-droop .pet-svg { animation: droop 3s ease-in-out infinite; }
+.pet.wx-bask .pet-svg { filter: drop-shadow(0 0 10px #FFB04A) brightness(1.08); animation-duration: 2.8s; }
+.pet.wx-splash .pet-svg { animation: hop .5s ease-out infinite; }
+.pet.wx-snowman .pet-svg { animation: slide 3.2s ease-in-out infinite; }
+.pet.wx-windride .pet-svg { animation: windride 1.1s ease-in-out infinite; }
+.pet.wx-chase .pet-svg { animation: hop .4s ease-out infinite; }
+.pet.wx-hide .pet-svg { animation: shiverIdle .5s linear infinite; }
+.pet.wx-sway .pet-svg { animation: wiggle 1.6s ease-in-out infinite; }
+.pet.wx-snug .pet-svg { animation: breathe 3s ease-in-out infinite; }
+.pet.wx-sky .pet-svg { animation: lookUp 2.6s ease-in-out infinite; }
+.pet.flip.wx-shiver .pet-svg, .pet.flip.wx-huddle .pet-svg, .pet.flip.wx-droop .pet-svg, .pet.flip.wx-windride .pet-svg, .pet.flip.wx-snowman .pet-svg, .pet.flip.wx-splash .pet-svg, .pet.flip.wx-chase .pet-svg, .pet.flip.wx-hide .pet-svg, .pet.flip.wx-sway .pet-svg, .pet.flip.wx-snug .pet-svg, .pet.flip.wx-sky .pet-svg { scale: -1 1; }
+.meter.health .bar-fill { background: #e86a9a; }
+.meter.health { grid-column: 1 / -1; }
+
+/* forecast, new items, what's new */
+.fc-list { margin: 8px 0; padding-left: 1.2em; line-height: 1.5; }
+.fc-magic { background: #f4ecff; border-radius: 12px; padding: 6px 10px; color: #6a4fb0; font-weight: 700; }
+.fc-note { font-size: .85rem; color: var(--soft); }
+.item-show { width: 120px; height: 120px; margin: 6px auto; animation: evoAppear .8s ease-out; }
+.item-show svg { width: 100%; height: 100%; }
+.new-badge { display: inline-block; background: linear-gradient(90deg, #FF6B6B, #FFB04A, #7DD37A, #6BB8FF, #B08CF0); color: #fff; font-weight: 800; border-radius: 12px; padding: 3px 10px; font-size: .82rem; text-shadow: 0 1px 1px #0004; }
+.story-badge { display: block; width: max-content; margin: 8px auto 0; }
+.set-note { font-size: .82rem; color: var(--soft); background: #fff; border-radius: 10px; padding: 6px 10px; }
+
+/* book tabs, shelf, memories */
+.tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
+.tab { flex: 1; border: none; border-radius: 12px; padding: 8px 4px; background: #fff; box-shadow: 0 2px 0 #e9d6c2; font-weight: 700; font-size: .85rem; }
+.tab.on { background: #3f8f6b; color: #fff; box-shadow: 0 2px 0 #2b6a4e; }
+.tab .dot { background: #e86a6a; color: #fff; border-radius: 9px; padding: 0 6px; font-size: .72rem; }
+.tokens { background: #fff7d6; border-radius: 12px; padding: 6px 10px; }
+.shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shelf-item { position: relative; background: #fff; border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 2px 0 #e9d6c2; }
+.shelf-item svg { width: 60%; aspect-ratio: 1; }
+.shelf-item.locked svg { filter: brightness(0); opacity: .22; }
+.shelf-item.special { background: linear-gradient(#fff, #fff3c8); }
+.shelf-item .lock { position: absolute; top: 26%; left: 50%; transform: translate(-50%, -50%); }
+.shelf-item .c-name { font-weight: 800; font-size: .8rem; } .shelf-item .c-meta { font-size: .66rem; color: var(--soft); }
+.memories { display: grid; gap: 8px; }
+.memory { display: flex; align-items: center; gap: 10px; border: none; border-radius: 14px; background: #fff; padding: 8px 12px; box-shadow: 0 2px 0 #e9d6c2; text-align: left; }
+.memory.meteor { background: linear-gradient(90deg, #fff, #eae6ff); } .memory.rainbow { background: linear-gradient(90deg, #fff, #fff1e0); }
+.memory .m-big { font-size: 1.8rem; } .memory .ch-text { flex: 1; display: flex; flex-direction: column; } .memory small { color: var(--soft); }
+.memory .m-play { font-size: 1.2rem; color: #3f8f6b; }
+
+/* special event scene */
+.overlay.ov-cut { background: rgba(10,8,20,.9); }
+.overlay-box.cut { background: #1c1630; color: #fff; max-width: calc(720px * var(--z, 1)); }
+.overlay-box.cut .btn.primary { background: #3f8f6b; box-shadow: 0 3px 0 #2b6a4e; }
+.cs-frame { position: relative; aspect-ratio: 400 / 240; border-radius: 16px; overflow: hidden; background: #000; }
+.cs-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cs-sky .tw { animation: twinkle 2.2s ease-in-out infinite; }
+.cs-frame .cs-rainbow path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.cs-frame.go .cs-rainbow path { animation: drawArc 4s ease-out 2.4s forwards; }
+.cs-meteors i { position: absolute; width: 18%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); transform: rotate(-28deg); opacity: 0; }
+.cs-frame.go .cs-meteors i { animation: meteorFly 1.6s linear backwards; }
+.cs-crowd { position: absolute; inset: 0; }
+.vis { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; opacity: 0; }
+.vis .pet-svg { width: 100%; height: 100%; overflow: visible; }
+.cs-frame.go .vis { opacity: 1; animation: walkFromL 2.6s ease-out var(--d) backwards; }
+.cs-frame.go .vis.from-r { animation-name: walkFromR; }
+.cs-frame.go .vis.host { animation: fadeIn 1s ease-out backwards; }
+.cs-frame.go .vis.watch .pet-svg { animation: lookUp 2.8s ease-in-out 3s infinite; }
+.cs-frame.go .vis.nuzzle .pet-svg { animation: wiggle 1.2s ease-in-out 3s infinite; }
+.cs-frame.go .vis.hop .pet-svg { animation: hop .7s ease-out 3s infinite; }
+.cs-frame.go .vis.wave .pet-svg { animation: wobble 1s ease-in-out 3s infinite; }
+.cs-frame.go .vis.wander { animation: walkFromL 2.6s ease-out var(--d) backwards, wanderAbout 5s ease-in-out 3s infinite; }
+.cs-frame.go .vis.host .pet-svg { animation: lookUp 2.6s ease-in-out 2s infinite; }
+.cs-frame.bye .vis .pet-svg { animation: wobble .6s ease-in-out infinite !important; }
+.cs-frame.end .vis:not(.host) { transition: opacity 1.2s; opacity: 0; }
+.cs-hearts { position: absolute; inset: 0; pointer-events: none; }
+.cs-hearts i { position: absolute; bottom: 30%; font-style: normal; font-size: 1.2rem; animation: rise 2.4s ease-out backwards; }
+.cs-missed { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1c1630; font-size: 1.3rem; font-weight: 800; text-align: center; animation: missedCard 3s ease-in forwards; pointer-events: none; }
+.cs-missed small { font-size: .85rem; font-weight: 400; opacity: .8; margin-top: 6px; }
+.cs-cap { text-align: center; font-size: 1.02rem; min-height: 1.5em; margin: 10px 4px 0; }
+
+/* intro: rain clearing into a rainbow */
+.story-svg .st-clouds { animation: clearUp 5s ease-in 1s forwards; }
+.story-svg .st-rain line { animation: rainLine .6s linear infinite; }
+.story-svg .st-rainbow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawArc 3s ease-out 3s forwards; }
+.story-svg .st-shine { opacity: 0; animation: fadeIn 1s ease-out 5.5s forwards; }
+
+/* ---------- Sideways: full-screen view with floating buttons ---------- */
+.tap-catch { position: fixed; inset: 0; z-index: 35; background: transparent; }
+html.land #app { max-width: none; margin: 0; padding: 0; display: block; zoom: 1; }
+html.land #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border-radius: 0; box-shadow: none; z-index: 0; }
+html.land .top, html.land .status, html.land #actions, html.land #skylar, html.land #banner, html.land #debug, html.land #credit { position: fixed; z-index: 20; zoom: var(--z, 1); transition: opacity .3s; }
+html.land .top { right: calc(10px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
+html.land .top h1 { display: none; }
+html.land .status { left: calc(10px + env(safe-area-inset-left)); top: calc(44px + env(safe-area-inset-top)); width: 300px; background: #ffffffe0; }
+html.land #banner { left: 50%; transform: translateX(-50%); top: 8px; max-width: 46vw; }
+html.land #actions { right: calc(10px + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); grid-template-columns: 1fr; width: 82px; gap: 6px; margin-top: 18px; }
+html.land #actions .act.main { min-height: 56px; }
+html.land #actions .act { background: #ffffffe6; }
+html.land .actions.egg .hint { display: none; }
+html.land .ult-row { flex-direction: column; } html.land .ult-row .act { flex-direction: column; min-height: 70px; }
+html.land #skylar { left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 46vw; background: #ffffffe0; }
+html.land #credit { right: 10px; bottom: 4px; padding: 0; color: #ffffffcc; text-shadow: 0 1px 2px #0006; font-size: .7rem; }
+html.land #debug { left: calc(320px * var(--z, 1)); top: 8px; width: 330px; max-height: 60vh; overflow: auto; opacity: .92; }
+html.land .wx-chip { left: auto; right: 50%; transform: translateX(50%); top: 10px; }
+html.land .egg-info { left: 30%; right: 30%; top: auto; bottom: 18%; }
+html.land.hideui .top, html.land.hideui .status, html.land.hideui #actions, html.land.hideui #skylar, html.land.hideui #banner, html.land.hideui #debug, html.land.hideui #credit, html.land.hideui .wx-chip { opacity: 0; pointer-events: none; }
+html.land .choices { width: min(calc(420px * var(--z, 1)), calc(100% - 20px)); }
+
+@keyframes rainFall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-30px, 900px) rotate(8deg); } }
+@keyframes splashRing { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes snowDrift { 0% { transform: translate(0, 0); } 50% { transform: translate(18px, 50vh); } 100% { transform: translate(-8px, 100vh); } }
+@keyframes leafBlow { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(60vw, 30px) rotate(360deg); } 100% { transform: translate(130vw, -10px) rotate(720deg); } }
+@keyframes gustBlow { from { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateX(150vw); opacity: 0; } }
+@keyframes hazeWave { 0%,100% { transform: translateY(0) scaleY(1); opacity: .5; } 50% { transform: translateY(-6px) scaleY(1.3); opacity: 1; } }
+@keyframes meteorFly { 0% { opacity: 0; transform: translate(0, 0) rotate(-28deg); } 10% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(-160px, 90px) rotate(-28deg); } }
+@keyframes itemPop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+@keyframes huddle { 0%,100% { transform: scale(1, .9) translateY(5%); } 50% { transform: scale(1.03, .88) translateY(6%); } }
+@keyframes droop { 0%,100% { transform: scale(1.04, .9) translateY(5%) rotate(-3deg); } 50% { transform: scale(1.06, .88) translateY(6%) rotate(3deg); } }
+@keyframes slide { 0%,100% { transform: translateX(-8%) rotate(-4deg); } 50% { transform: translateX(8%) rotate(4deg); } }
+@keyframes windride { 0%,100% { transform: rotate(-8deg) translateY(-4%); } 50% { transform: rotate(6deg) translateY(-10%); } }
+@keyframes lookUp { 0%,100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(-8deg) translateY(-4%); } }
+@keyframes leafWobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes drawArc { to { stroke-dashoffset: 0; } }
+@keyframes walkFromL { from { transform: translate(-50%, -50%) translateX(-60vw); } to { transform: translate(-50%, -50%); } }
+@keyframes walkFromR { from { transform: translate(-50%, -50%) translateX(60vw); } to { transform: translate(-50%, -50%); } }
+@keyframes wanderAbout { 0%,100% { margin-left: 0; } 50% { margin-left: 4%; } }
+@keyframes missedCard { 0%,75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes clearUp { to { opacity: 0; } }
+@keyframes rainLine { from { transform: translate(0, -20px); } to { transform: translate(-6px, 40px); } }
+
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; } }
