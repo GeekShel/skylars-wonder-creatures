@@ -20,7 +20,7 @@ Play at https://geekshel.github.io/skylars-wonder-creatures/
 - Computer (Chrome or Edge): click the install icon in the address bar.
 It then opens full screen and works offline.
 
-The 🔄 button beside Settings switches between sideways view, upright view and following the device. If the device won't turn its screen (for example with rotation locked), the game turns its own picture so you can turn the device to match.
+The 🔄 button beside Settings turns the game sideways and full screen in one tap; tap it again to go back to normal. If the device won't turn its screen (for example with rotation locked), the game turns its own picture so you can turn the device to match.
 
 Sideways view goes truly full screen (no browser bars) on the first tap, on phones and tablets that allow it. It can be switched off in Settings.
 

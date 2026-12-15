@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "2.2.0";
+  const VERSION = "2.3.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -1281,21 +1281,21 @@
       if (!say) return;
       const turned = document.documentElement.classList.contains("rot");
       const msg = rotMode === "auto" ? "The game turns with your device again." :
-        (rotMode === "land" ? "Sideways view." : "Upright view.") + (turned ? " Turn your device to match." : "");
+        (rotMode === "land" ? "Sideways view" : "Upright view") + (fsEl() ? ", full screen." : ".") + (turned ? " Turn your device to match." : "") + (rotMode === "land" ? " Tap 🔄 again to go back." : "");
       toast(msg, 2400);
     });
   }
   let rotFirst = rotMode === "auto" ? null : rotMode;
   // each tap: first the other way round from now, then the opposite, then back to following the device
+  // one tap: upright -> sideways and full screen together; tap again -> back to normal (leaves full screen, follows the device)
   $("btnRotate").addEventListener("click", () => {
     const nowLand = document.documentElement.classList.contains("land");
     if (rotMode === "auto") { rotMode = nowLand ? "port" : "land"; rotFirst = rotMode; }
-    else if (rotMode === rotFirst) rotMode = rotMode === "land" ? "port" : "land";
     else { rotMode = "auto"; rotFirst = null; }
     store.set("swc-rotate", rotMode);
     // full screen first: most phones only let a page lock the screen's direction while it is full screen
     if (rotMode !== "auto" && touchDevice()) enterFs(true).then(() => applyRotate(true));
-    else applyRotate(true);
+    else { if (rotMode === "auto") exitFs(true); applyRotate(true); }
   });
 
   // ---- true full screen (no browser bars) ----
