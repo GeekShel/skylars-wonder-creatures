@@ -604,3 +604,4 @@ html.theme-td .wx-chip { background: linear-gradient(#ffffffee, #f1e9fbd9); box-
 html.theme-td .weather.fire i { background: radial-gradient(circle at 35% 35%, #FFE0A0, #FF7A2A); }
 html.theme-td .weather.ice i, html.theme-td .wx .flake { background: radial-gradient(circle at 35% 35%, #fff, #CFE6FF); box-shadow: 0 2px 4px #6a8eb066; }
 html.theme-td .wx .drop { background: linear-gradient(transparent, #EAF4FF, #9FC6EE); width: 3px; }
+html.theme-td .outfit-item.worn { box-shadow: 0 0 0 3px #3f8f6b, 0 6px 14px #6a4e9a26; }
