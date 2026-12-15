@@ -101,7 +101,7 @@ test("helping through bad weather earns tokens that unlock items", () => {
   W.giveItem(s, "umbrella", t + MIN);
   const { ev } = run(s, t + MIN, 25);
   const end = ev.find(e => e.type === "wxEnd"); assert.ok(end && end.tokens >= 2, JSON.stringify(end));
-  const ev2 = []; s.items.tokens += 3; W.unlockCheck(s, t, ev2);
+  const ev2 = []; W.addTokens(s, 3); W.unlockCheck(s, t, ev2);
   assert.ok(s.items.owned.fan && s.items.owned.blanket);
   assert.ok(ev.concat(ev2).some(e => e.type === "itemUnlocked" && e.key === "blanket"));
 });

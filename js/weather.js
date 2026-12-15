@@ -283,7 +283,7 @@
       const c = coverOf(state, cur);
       if (c.done) {
         out.tokens = (c.borrowed ? 1 : 2) + (p.meters && p.meters.happy >= 50 ? 1 : 0);
-        state.items.tokens += out.tokens;
+        addTokens(state, out.tokens);
       }
     }
     if (cur.rare) { // rare events can leave a special item behind
@@ -295,17 +295,32 @@
     ev.push(out);
     unlockCheck(state, t, ev);
   }
+  // v3: weather items unlock as tokens are earned, without using them up,
+  // so tokens can also be spent on outfits. Old saves count what was already spent as earned.
+  function earnedOf(state) {
+    const it = state.items;
+    if (typeof it.earned !== "number") {
+      let spent = 0;
+      for (const [k, cost] of UNLOCKS) if (it.owned[k]) spent += cost;
+      it.earned = (it.tokens || 0) + spent;
+    }
+    return it.earned;
+  }
+  function addTokens(state, n) { earnedOf(state); state.items.tokens += n; state.items.earned += n; }
   function nextUnlock(state) {
-    for (const [k, cost] of UNLOCKS) if (!state.items.owned[k]) return { key: k, cost };
+    let at = 0;
+    for (const [k, cost] of UNLOCKS) { at += cost; if (!state.items.owned[k]) return { key: k, cost, at }; }
     return null;
   }
   function unlockCheck(state, t, ev) {
-    let n = nextUnlock(state);
-    while (n && state.items.tokens >= n.cost) {
-      state.items.tokens -= n.cost;
-      state.items.owned[n.key] = new Date(t).toISOString();
-      ev.push({ type: "itemUnlocked", key: n.key });
-      n = nextUnlock(state);
+    const earned = earnedOf(state);
+    let at = 0;
+    for (const [k, cost] of UNLOCKS) {
+      at += cost;
+      if (state.items.owned[k]) continue;
+      if (earned < at) break;
+      state.items.owned[k] = new Date(t).toISOString();
+      ev.push({ type: "itemUnlocked", key: k });
     }
   }
 
@@ -326,7 +341,7 @@
     return { mood: plan.mood, lines, magic: rare ? (rare.type === "rainbow" ? "the afternoon" : "tonight") : null };
   }
 
-  const api = { TYPES, RARE, NAME, ICON, FEEL, BASE, ITEMS, UNLOCKS, START_ITEM, PERSONA_TEXT, hash, rng, dayPlan, dayKey, weatherAt, nextEvent, persona, feel, reaction, needs, coverOf, giveItem,
+  const api = { TYPES, RARE, NAME, ICON, FEEL, BASE, ITEMS, UNLOCKS, START_ITEM, PERSONA_TEXT, hash, rng, dayPlan, dayKey, weatherAt, nextEvent, earnedOf, addTokens, persona, feel, reaction, needs, coverOf, giveItem,
     step, ensureWx, force, clearForced, nextUnlock, unlockCheck, forecastText, _setRandom(f) { rnd = f; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_WEATHER = api;

@@ -7,6 +7,7 @@ A free, cute virtual-pet game that runs in the browser. You are Skylar, a young 
 - How you care decides the champion (9) and the ultimate (27): 39 creatures in all.
 - Collect every creature in the keeper's book.
 - Weather Wonders (v2): rain, heat, snow and wind change every stat by family and personality. Pick the right item to help, earn tokens, unlock more items, and watch rare rainbows and meteor showers with your past pets.
+- Version 3: switch between the Classic look and a 3D look in Settings, redrawn ultimates, playful moves, and outfits (from champion up, special ones for ultimates) bought with weather tokens in the keeper's book.
 - Saves on your device. No accounts, no ads, no payments.
 
 All names, art, music and sounds are original to this game.
@@ -25,5 +26,5 @@ The 🔄 button beside Settings turns the game sideways and full screen in one t
 Sideways view goes truly full screen (no browser bars) on the first tap, on phones and tablets that allow it. It can be switched off in Settings.
 
 ## Testing
-- `node tests/engine.test.js` and `node tests/weather.test.js` run the game-rules tests.
+- `node tests/engine.test.js`, `node tests/weather.test.js` and `node tests/looks.test.js` run the game-rules tests.
 - Add `?debug=1` to the address for test buttons (skip time, hatch now, add growth, catch a cold, unlock all cards, start any weather, add tokens, reset).

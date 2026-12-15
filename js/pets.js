@@ -129,7 +129,7 @@
     return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${fill}" ${extra || ""}/>`;
   }
 
-  function critter(cx, cy, stage, main, acc, feats, branch) {
+  function critter(cx, cy, stage, main, acc, feats, branch, hook) {
     const o = [];
     let s, H, B;
     if (stage === "rookie") { s = 0.8; H = [cx, cy, 24 * s, 21 * s]; B = H; }
@@ -142,10 +142,11 @@
     if (has("glow")) o.push(`<circle cx="${f1(bx)}" cy="${f1((hy + by) / 2)}" r="${f1(Math.max(hry + bry, hrx) + 6 * s)}" fill="${acc}" fill-opacity="0.5"/>`);
     if (branch === "mystic") o.push(`<circle cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#C9B6FF" stroke-width="1" stroke-dasharray="2 3"/>`);
     if (has("dragon", "griffin", "wings", "pony", "bird", "seadragon")) {
-      const w = 15 * s;
+      // v3: bigger wings for champions
+      const w = (stage === "champ" ? 22 : 15) * s, up = (stage === "champ" ? 16 : 10) * s;
       for (const d of [-1, 1]) {
         const x0 = bx + d * brx * 0.5;
-        o.push(`<path class="wing" d="M${f1(x0)} ${f1(by - bry * 0.4)} Q${f1(bx + d * (brx + w))} ${f1(by - bry - 10 * s)} ${f1(bx + d * (brx + w * 0.7))} ${f1(by + 2 * s)} Q${f1(bx + d * (brx + 3))} ${f1(by - 2 * s)} ${f1(x0)} ${f1(by + bry * 0.2)}Z" fill="${acc}" ${LINE}/>`);
+        o.push(`<g class="wing ${d < 0 ? "wing-l" : "wing-r"}"><path d="M${f1(x0)} ${f1(by - bry * 0.4)} Q${f1(bx + d * (brx + w))} ${f1(by - bry - up)} ${f1(bx + d * (brx + w * 0.7))} ${f1(by + 2 * s)} Q${f1(bx + d * (brx + 3))} ${f1(by - 2 * s)} ${f1(x0)} ${f1(by + bry * 0.2)}Z" fill="${acc}" ${LINE}/>` + (stage === "champ" ? `<path d="M${f1(x0 + d * 3)} ${f1(by - bry * 0.3)} Q${f1(bx + d * (brx + w * 0.6))} ${f1(by - bry - up * 0.55)} ${f1(bx + d * (brx + w * 0.55))} ${f1(by - 2 * s)}" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.2" stroke-linecap="round"/>` : "") + `</g>`);
       }
     }
     if (has("sprite")) {
@@ -167,6 +168,7 @@
         o.push(`<path d="M${f1(x)} ${f1(by + bry * 0.6)} q${f1(3 * s)} ${f1(8 * s)} 0 ${f1(16 * s)}" fill="none" stroke="${main}" stroke-width="${f1(2.5 * s)}" stroke-linecap="round"/>`);
       }
     }
+    if (hook && hook.behind) o.push(hook.behind);
     const ghosty = has("ghost", "jelly", "whale");
     if (stage === "champ" && !ghosty) for (const d of [-1, 1]) o.push(E(bx + d * brx * 0.5, by + bry * 0.9, 5, 3.5, main, LINE));
     if (stage === "ult" && !ghosty) {
@@ -192,6 +194,7 @@
       return r;
     }
     if (stage !== "rookie") o.push(...bodymarks());
+    if (hook && hook.body) o.push(hook.body);
     if (stage === "ult" && !ghosty) for (const d of [-1, 1]) o.push(E(bx + d * (brx - 1), by - bry * 0.15, 4 * s, 7 * s, main, LINE + ` transform="rotate(${d * -25} ${f1(bx + d * (brx - 1))} ${f1(by - bry * 0.15)})"`));
     if (has("shield")) o.push(`<path d="M${f1(bx - brx - 3 * s)} ${f1(by - 3 * s)} l${f1(8 * s)} ${f1(-3 * s)} l0 ${f1(12 * s)} l${f1(-8 * s)} ${f1(3 * s)}Z" fill="${acc}" stroke="#7a9ab0" stroke-width="0.8"/>`);
     if (has("lantern")) o.push(`<line x1="${f1(bx + brx)}" y1="${f1(by)}" x2="${f1(bx + brx + 9 * s)}" y2="${f1(by - 14 * s)}" stroke="${DARK}" stroke-width="1"/><circle class="lamp" cx="${f1(bx + brx + 9 * s)}" cy="${f1(by - 9 * s)}" r="${f1(5 * s)}" fill="${acc}" ${LINE}/>`);

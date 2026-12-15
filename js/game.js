@@ -1,7 +1,7 @@
 /* Skylar's Wonder Creatures: screen, controls and saving. */
 (function () {
   "use strict";
-  const P = window.SWC_PETS, G = window.SWC_ENGINE, A = window.SWC_AUDIO;
+  const P = window.SWC_PETS, G = window.SWC_ENGINE, A = window.SWC_AUDIO, LK = window.SWC_LOOKS;
   const SAVE_KEY = "swc-save-v1";
   const $ = (id) => document.getElementById(id);
   // Storage can be missing or blocked (private mode, some embedded viewers): never let it break the game.
@@ -26,6 +26,26 @@
   state = G.load(loaded, now());
   const firstVisit = !loaded;
   function save() { try { store.set(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } }
+  // v3: look (theme) and outfits
+  if (state.theme !== "td") state.theme = "classic";
+  if (!state.wardrobe || typeof state.wardrobe !== "object") state.wardrobe = { owned: {}, worn: {} };
+  if (!state.wardrobe.owned) state.wardrobe.owned = {};
+  if (!state.wardrobe.worn) state.wardrobe.worn = {};
+  window.SWC_WEATHER.earnedOf(state); // count tokens already earned before outfits can spend any
+  function applyTheme() {
+    LK.setTheme(state.theme);
+    document.documentElement.classList.toggle("theme-td", state.theme === "td");
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", state.theme === "td" ? "#F4ECFF" : "#FFF6E8");
+  }
+  applyTheme();
+  // what the pet has on now (nothing for eggs and rookies)
+  function wornNow() {
+    const p = state.pet;
+    if (!p || (p.stage !== "champ" && p.stage !== "ult")) return null;
+    const on = {};
+    for (const [slot, k] of Object.entries(state.wardrobe.worn)) if (k && state.wardrobe.owned[k] && LK.fits(p.id, k)) on[slot] = k;
+    return Object.keys(on).length ? on : null;
+  }
 
   const NEST_SVG = `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
       <defs><radialGradient id="lampG" cx="78%" cy="18%" r="60%"><stop offset="0" stop-color="#FFE9B0"/><stop offset="1" stop-color="#C9A27E"/></radialGradient></defs>
@@ -128,7 +148,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "2.3.0";
+  const VERSION = "3.0.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -177,14 +197,14 @@
   function renderPet() {
     const p = state.pet;
     const fam = p.stage === "egg" || p.stage === "gone" ? null : P.PETS[p.id].family;
-    const key = p.stage + ":" + (p.id || "") + ":" + (p.stage === "egg" ? (eggNear() ? "c" : "n") : "");
+    const key = p.stage + ":" + (p.id || "") + ":" + (p.stage === "egg" ? (eggNear() ? "c" : "n") : "") + ":" + LK.getTheme() + ":" + JSON.stringify(wornNow());
     const el = $("pet");
     if (key !== renderedKey) {
       renderedKey = key;
-      if (p.stage === "egg") el.innerHTML = P.eggSVG(eggNear());
+      if (p.stage === "egg") el.innerHTML = LK.eggSVG(eggNear());
       else if (p.stage === "gone") el.innerHTML = "";
-      else el.innerHTML = P.petSVG(p.id);
-      $("sceneBg").innerHTML = sceneSVG(p.stage, fam);
+      else el.innerHTML = LK.petSVG(p.id, { outfit: wornNow() });
+      $("sceneBg").innerHTML = LK.sceneSVG(sceneSVG(p.stage, fam));
       weather(fam);
       A.setScene(musicScene());
       const tr = P.traitsFor(p.id);
@@ -323,9 +343,24 @@
   let toastTimer = null;
   function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add("hidden"), ms || 2600); }
 
+  // v3: playful moves, chosen by each pet's personality
+  const MOVES = { "act-squish": 1000, "act-spin": 1100, "act-flip": 1100, "act-dash": 950, "act-loop": 1400, "act-power": 1700 };
+  const MOVE_CLS = Object.keys(MOVES);
+  const FLYERS = ["wings", "bird", "dragon", "griffin", "pony", "sprite", "seadragon"];
+  function pickMove(id) {
+    const info = P.PETS[id], tr = P.traitsFor(id), k = tr.keys, m = [];
+    if (info.stage === "rookie") m.push("act-squish", "act-squish", "act-spin");
+    if (k.includes("bouncy")) m.push("act-squish", "act-flip");
+    if (k.includes("speedy")) m.push("act-dash");
+    if (k.includes("lively") || info.branch === "playful") m.push("act-spin");
+    if (info.feats.some(f => FLYERS.includes(f))) m.push("act-loop");
+    if (info.stage === "ult") m.push("act-power");
+    if (!m.length) m.push("act-squish");
+    return m[Math.floor(Math.random() * m.length)];
+  }
   function petAnim(cls, ms) {
     const el = $("pet");
-    el.classList.remove("act-chomp", "act-wiggle", "act-shake", "act-hop", "act-refuse", "act-stumble", "act-sneeze", "act-wobble", "act-rock", "act-shiver", "happy");
+    el.classList.remove("act-chomp", "act-wiggle", "act-shake", "act-hop", "act-refuse", "act-stumble", "act-sneeze", "act-wobble", "act-rock", "act-shiver", "happy", ...MOVE_CLS);
     void el.offsetWidth;
     cls.split(" ").forEach(c => c && el.classList.add(c));
     setTimeout(() => cls.split(" ").forEach(c => c && el.classList.remove(c)), ms || 1200);
@@ -416,7 +451,7 @@
   function hatchScene(id) {
     A.play("hatch"); flash();
     const info = P.PETS[id];
-    openOverlay(`<div class="evo-stage appear">${P.petSVG(id)}</div>
+    openOverlay(`<div class="evo-stage appear">${LK.petSVG(id)}</div>
       <div class="evo-banner">It's ${id}!</div>
       <p style="text-align:center">A ${P.FAMILY_DESC[info.family]} ${P.FAMILY_NAME[info.family].toLowerCase()} baby. ${info.desc}.</p>
       <p style="text-align:center;font-size:.9rem">Care for it well and it will grow. How you care for it decides who it becomes.</p>
@@ -431,7 +466,7 @@
     A.duck(true); A.play("evoBuild");
     let done = false; const timers = [];
     const close = openOverlay(`<div id="evoBox" class="evo-show phase1"><div class="rays"></div><div class="evo-glow"></div>
-        <div class="evo-old">${P.petSVG(from)}</div><div class="evo-new">${P.petSVG(to)}</div><div id="evoSparks" class="evo-sparks"></div></div>
+        <div class="evo-old">${LK.petSVG(from)}</div><div class="evo-new">${LK.petSVG(to)}</div><div id="evoSparks" class="evo-sparks"></div></div>
       <div id="evoBanner" class="evo-banner">What's happening to ${from}?!</div>
       <p id="evoText" class="evo-text"></p>
       <div class="btn-row"><button id="evoSkip" class="btn small">Skip</button><button id="evoBtn" class="btn primary hidden" data-close>Wonderful!</button></div>`, () => { done = true; timers.forEach(clearTimeout); A.duck(false); }, "evo");
@@ -464,7 +499,7 @@
     openOverlay(`<h2 style="text-align:center">New collector's card!</h2>
       <div id="flipCard" class="flip-card"><div class="flip-inner">
         <div class="flip-face flip-back">Keeper's<br>book</div>
-        <div class="flip-face flip-front">${P.petSVG(id)}<div class="c-name" style="font-weight:800">${id}</div><div class="c-meta">${stars(info.stage)} ${stageName(info.stage)}</div></div>
+        <div class="flip-face flip-front">${LK.petSVG(id)}<div class="c-name" style="font-weight:800">${id}</div><div class="c-meta">${stars(info.stage)} ${stageName(info.stage)}</div></div>
       </div></div>
       <p style="text-align:center">${count} of 39 collected</p>
       <div class="btn-row"><button id="addBook" class="btn primary">Add to book</button></div>`);
@@ -587,7 +622,7 @@
 
   function bookTabs(on) {
     const unseen = (state.album || []).filter(a => !a.seen).length;
-    return `<div class="tabs" role="tablist">${[["cards", "🃏 Cards"], ["shelf", "☂️ Shelf"], ["memories", "🌈 Memories" + (unseen ? ` <span class="dot">${unseen}</span>` : "")]].map(([k, l]) => `<button class="tab${k === on ? " on" : ""}" data-tab="${k}" role="tab" aria-selected="${k === on}">${l}</button>`).join("")}</div>`;
+    return `<div class="tabs" role="tablist">${[["cards", "🃏 Cards"], ["outfits", "👕 Outfits"], ["shelf", "☂️ Shelf"], ["memories", "🌈 Memories" + (unseen ? ` <span class="dot">${unseen}</span>` : "")]].map(([k, l]) => `<button class="tab${k === on ? " on" : ""}" data-tab="${k}" role="tab" aria-selected="${k === on}">${l}</button>`).join("")}</div>`;
   }
   function wireTabs() {
     const box = $("overlayBox");
@@ -609,16 +644,18 @@
   function fillTab(tab) {
     const box = $("overlayBox");
     let html = `<h2>Sanctuary keeper's book</h2>` + bookTabs(tab);
-    if (tab === "shelf") {
+    if (tab === "outfits") html += outfitsPage();
+    else if (tab === "shelf") {
       const owned = state.items.owned, nx = W.nextUnlock(state);
       html += `<p>Weather items help your pet through rain, heat, snow and wind. Help it through bad weather to earn tokens.</p>
-        <p class="tokens">🪙 <b>${state.items.tokens}</b> weather token${state.items.tokens === 1 ? "" : "s"}${nx ? ` · next: <b>${W.ITEMS[nx.key].name}</b> at ${nx.cost}` : " · every item unlocked!"}</p>`;
+        <p class="tokens">🪙 <b>${W.earnedOf(state)}</b> token${W.earnedOf(state) === 1 ? "" : "s"} earned so far${nx ? ` · next item: <b>${W.ITEMS[nx.key].name}</b> at ${nx.at} earned` : " · every item unlocked!"}</p>
+        <p class="set-note">Items unlock as you earn tokens. Your tokens aren't used up, so you can still spend them on outfits.</p>`;
       for (const w of W.TYPES) {
         html += `<h3 class="fam-head">${W.ICON[w]} ${W.NAME[w]}</h3><div class="shelf">`;
         for (const k of Object.keys(W.ITEMS).filter(k => W.ITEMS[k].w === w)) {
           const it = W.ITEMS[k], got = owned[k];
           const how = got ? (it.kind === "comfort" ? "Cosy treat" : "Shelter") : it.special ? `Rare: maybe after a ${it.special === "rainbow" ? "rainbow" : "meteor shower"}` : `${(W.UNLOCKS.find(u => u[0] === k) || [0, 0])[1]} tokens`;
-          html += `<div class="shelf-item${got ? "" : " locked"}${it.special ? " special" : ""}">${ITEM_SVG[k]}${got ? "" : `<span class="lock">🔒</span>`}<span class="c-name">${got ? it.name : "???"}</span><span class="c-meta">${how}</span></div>`;
+          html += `<div class="shelf-item${got ? "" : " locked"}${it.special ? " special" : ""}">${LK.itemSVG(ITEM_SVG[k])}${got ? "" : `<span class="lock">🔒</span>`}<span class="c-name">${got ? it.name : "???"}</span><span class="c-meta">${how}</span></div>`;
         }
         html += `</div>`;
       }
@@ -638,13 +675,51 @@
       $("overlay").classList.add("hidden"); overlayOpen = false; navDone();
       cutscene(entry, !wasSeen);
     }));
+    if (tab === "outfits") wireOutfits(box);
     wireTabs();
     box.scrollTop = 0;
   }
 
+  // ---------- Outfits (v3) ----------
+  function outfitsPage() {
+    const p = state.pet, wr = state.wardrobe, tk = state.items.tokens;
+    const grown = p && (p.stage === "champ" || p.stage === "ult");
+    let h = `<div class="wardrobe-top"><div class="wardrobe-pet">${grown ? LK.petSVG(p.id, { outfit: wornNow() }) : p && p.stage === "rookie" ? LK.petSVG(p.id) : LK.eggSVG(false)}</div>
+      <div class="wardrobe-info"><p class="tokens">🪙 <b>${tk}</b> token${tk === 1 ? "" : "s"} to spend</p>
+      <p class="set-note">${grown ? `Pick what ${p.id} wears. One piece for the head, neck, body and back.` : "Outfits start when your pet grows into a champion. You can still buy them now."} Earn tokens by helping your pet through bad weather.</p></div></div>`;
+    for (const tier of ["common", "special"]) {
+      h += `<h3 class="fam-head">${tier === "common" ? "★★ For champions and ultimates" : "★★★ Special, for ultimates only"}</h3><div class="outfits">`;
+      for (const k of LK.ORDER.filter(k => LK.OUTFITS[k].tier === tier)) {
+        const o = LK.OUTFITS[k], got = !!wr.owned[k], on = got && wr.worn[o.slot] === k;
+        const ok = grown && LK.fits(p.id, k);
+        let btn;
+        if (!got) btn = `<button class="btn small${tk >= o.cost ? " primary" : ""}" data-o="${k}" data-do="buy"${tk >= o.cost ? "" : " disabled"}>🪙 ${o.cost}</button>`;
+        else if (on) btn = `<button class="btn small" data-o="${k}" data-do="off">Take off</button>`;
+        else btn = `<button class="btn small primary" data-o="${k}" data-do="wear"${ok ? "" : " disabled"}>Wear</button>`;
+        const note = got ? (on && ok ? "Wearing" : ok ? "Yours" : LK.why(p && p.id, k)) : (o.tier === "special" ? "Ultimates only" : "Champion and up");
+        h += `<div class="outfit-item${got ? "" : " locked"}${on ? " worn" : ""}">${LK.pieceSVG(k)}<span class="c-name">${o.name}</span><span class="c-meta">${note}</span>${btn}</div>`;
+      }
+      h += `</div>`;
+    }
+    return h;
+  }
+  function wireOutfits(box) {
+    box.querySelectorAll("[data-o]").forEach(b => b.addEventListener("click", () => {
+      const k = b.dataset.o, o = LK.OUTFITS[k], wr = state.wardrobe, p = state.pet;
+      if (b.dataset.do === "buy") {
+        if (state.items.tokens < o.cost || wr.owned[k]) return;
+        state.items.tokens -= o.cost; wr.owned[k] = new Date(now()).toISOString();
+        if (p && LK.fits(p.id, k)) wr.worn[o.slot] = k;
+        A.play("sparkle"); toast(`${o.name} is yours!`);
+      } else if (b.dataset.do === "wear") { wr.worn[o.slot] = k; A.play("pop"); }
+      else { delete wr.worn[o.slot]; A.play("tap"); }
+      save(); fillTab("outfits"); renderPet();
+    }));
+  }
+
   function openBook(focus, tab) {
     if (typeof focus !== "string") focus = null;
-    if (!focus && (tab === "shelf" || tab === "memories")) return openTab(tab);
+    if (!focus && (tab === "shelf" || tab === "memories" || tab === "outfits")) return openTab(tab);
     const have = state.collection;
     const n = Object.keys(have).length;
     if (typeof focus !== "string") focus = null;
@@ -664,9 +739,9 @@
         const cls = `card ${fam}${got ? "" : " locked"}${i === 0 ? " rookie-card" : ""}`;
         if (got) {
           const d = new Date(got).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-          html += `<button class="${cls}" data-id="${id}">${P.petSVG(id)}<span class="c-name">${id}</span><span class="c-meta">First met ${d}</span></button>`;
+          html += `<button class="${cls}" data-id="${id}">${LK.petSVG(id)}<span class="c-name">${id}</span><span class="c-meta">First met ${d}</span></button>`;
         } else {
-          html += `<button class="${cls}" data-id="${id}">${P.petSVG(id)}<span class="lock">🔒</span><span class="c-name">???</span><span class="c-meta">${stars(info.stage)}</span></button>`;
+          html += `<button class="${cls}" data-id="${id}">${LK.petSVG(id)}<span class="lock">🔒</span><span class="c-name">???</span><span class="c-meta">${stars(info.stage)}</span></button>`;
         }
       });
       html += `</div>`;
@@ -695,6 +770,7 @@
   function openSettings() {
     const s = state.sound;
     openOverlay(`<h2>Settings</h2>
+      <div class="set-row"><span>Look</span><span class="seg" role="group" aria-label="Look"><button id="tClassic" class="btn${state.theme === "classic" ? " primary" : ""}" aria-pressed="${state.theme === "classic"}">Classic</button><button id="tTd" class="btn${state.theme === "td" ? " primary" : ""}" aria-pressed="${state.theme === "td"}">3D look</button></span></div>
       <div class="set-row"><span>Sound</span><button id="sOn" class="btn">${s.on ? "On 🔊" : "Off 🔇"}</button></div>
       <div class="set-row"><label for="sMusic">Music volume</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}"></div>
       <div class="set-row"><label for="sSfx">Effects volume</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}"></div>
@@ -707,6 +783,16 @@
       <p style="font-size:.85rem;color:#8a6a5a">Skylar's Wonder Creatures is free, with no ads. Your game is saved on this device only. All creatures, pictures, music and sounds are original.</p>
       <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`, null, "settings", true);
     swipeToClose($("overlayBox"));
+    const setLook = (t) => {
+      if (state.theme === t) return;
+      state.theme = t; save(); applyTheme(); A.play("sparkle");
+      renderedKey = ""; actionsKey = ""; render(); renderWeather(true);
+      document.getElementById("tClassic").classList.toggle("primary", t === "classic"); document.getElementById("tClassic").setAttribute("aria-pressed", t === "classic");
+      document.getElementById("tTd").classList.toggle("primary", t === "td"); document.getElementById("tTd").setAttribute("aria-pressed", t === "td");
+      toast(t === "td" ? "3D look is on." : "Classic look is on.");
+    };
+    document.getElementById("tClassic").addEventListener("click", () => setLook("classic"));
+    document.getElementById("tTd").addEventListener("click", () => setLook("td"));
     document.getElementById("sFull").addEventListener("click", (e) => {
       const on = store.get("swc-fs") === "0"; store.set("swc-fs", on ? "1" : "0");
       e.currentTarget.textContent = on ? "On ⛶" : "Off";
@@ -738,7 +824,7 @@
   // Skylar: original character, black hair in one tied-back ponytail.
   function girl(opts) {
     opts = opts || {};
-    const egg = opts.egg ? `<g transform="translate(0 70) scale(.32)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>` : "";
+    const egg = opts.egg ? `<g transform="translate(0 70) scale(.32)">${LK.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>` : "";
     const legs = opts.kneel ? `<rect x="-22" y="104" width="44" height="12" rx="6" fill="#4a3a5a"/>`
       : `<g class="legL"><rect x="-14" y="100" width="10" height="26" rx="5" fill="#4a3a5a"/><ellipse cx="-9" cy="127" rx="8" ry="4" fill="#7a4a3a"/></g><g class="legR"><rect x="4" y="100" width="10" height="26" rx="5" fill="#4a3a5a"/><ellipse cx="9" cy="127" rx="8" ry="4" fill="#7a4a3a"/></g>`;
     const arms = opts.egg ? `<path d="M-20 64 Q-26 80 -8 80" stroke="#FFE0C8" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M20 64 Q26 80 8 80" stroke="#FFE0C8" stroke-width="8" fill="none" stroke-linecap="round"/>`
@@ -776,7 +862,7 @@
       svg: () => STORY_SVG + WOODS + `<g class="st-walk"><g transform="translate(0 70) scale(.85)">${girl()}</g></g></svg>` },
     { cap: "Under the old oak tree, something was glowing…",
       svg: () => STORY_SVG + WOODS + `<rect x="290" y="80" width="22" height="110" fill="#5A3F33"/><circle cx="300" cy="78" r="48" fill="#3F6B4A"/><circle cx="270" cy="100" r="28" fill="#3F6B4A"/>
-        <circle class="st-glow" cx="302" cy="190" r="26" fill="#FFF3A0" opacity=".6"/><g class="st-egg" transform="translate(302 186) scale(.28)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
+        <circle class="st-glow" cx="302" cy="190" r="26" fill="#FFF3A0" opacity=".6"/><g class="st-egg" transform="translate(302 186) scale(.28)">${LK.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
         <g transform="translate(130 70) scale(.85)">${girl({ wow: true })}</g><text class="st-pop" x="150" y="62" font-size="34" font-weight="800" fill="#FFE07A" stroke="#8a6a5a" stroke-width="1.5" font-family="sans-serif">!</text></svg>` },
     { cap: "A mysterious egg, all alone. \"Are you lost, little one?\"",
       svg: () => STORY_SVG + `<rect width="400" height="240" fill="#3F5A6E"/><circle cx="200" cy="130" r="110" fill="#FFF3A0" opacity=".18"/><circle cx="200" cy="130" r="70" fill="#FFF3A0" opacity=".2"/>
@@ -793,7 +879,7 @@
         <rect x="40" y="26" width="80" height="60" rx="8" fill="#2E3560" stroke="#8a6a5a" stroke-width="4"/><circle cx="96" cy="44" r="8" fill="#FFF6D0"/>
         <line x1="320" y1="0" x2="320" y2="30" stroke="#6b4a3a" stroke-width="2"/><path d="M298 30 h44 l-8 20 h-28z" fill="#F2C230"/><circle class="st-glow" cx="320" cy="56" r="20" fill="#FFF3A0" opacity=".7"/>
         <rect x="0" y="176" width="400" height="64" fill="#A87C58"/><ellipse cx="250" cy="204" rx="70" ry="18" fill="#D9B56A"/>
-        <g class="st-egg" transform="translate(250 188) scale(.36)">${P.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
+        <g class="st-egg" transform="translate(250 188) scale(.36)">${LK.eggSVG(false).replace(/<\/?svg[^>]*>/g, "")}</g>
         <g transform="translate(120 66) scale(.85)">${girl()}</g>
         <g class="st-hearts" fill="#FF8FA0"><path d="M200 120 c-6 -8 -16 0 0 12 c16 -12 6 -20 0 -12z"/><path d="M290 110 c-4 -6 -12 0 0 9 c12 -9 4 -15 0 -9z"/></g>
         <text class="st-title" x="200" y="226" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" stroke="#6b4a3a" stroke-width="3" paint-order="stroke" font-family="sans-serif">Skylar's Wonder Creatures</text></svg>` }
@@ -802,7 +888,7 @@
     let i = 0, timer = null, ended = false;
     A.setScene("story");
     const close = openOverlay(`<div class="story-frame"><div id="storyStage" class="story-stage"></div><p id="storyCap" class="story-cap"></p></div>
-      <div id="storyBadge" class="new-badge story-badge hidden">New: Weather Wonders · v${VERSION}</div>
+      <div id="storyBadge" class="new-badge story-badge hidden">New: 3D look and outfits · v${VERSION}</div>
       <div id="storyDots" class="story-dots">${STORY.map(() => "<i></i>").join("")}</div>
       <div class="btn-row"><button id="storySkip" class="btn">Skip</button><button id="storyNext" class="btn primary">Next</button></div>`, () => {
       ended = true; clearTimeout(timer); renderedKey = ""; if (onDone) onDone();
@@ -825,7 +911,7 @@
   }
 
   function intro() {
-    storyIntro(() => { state.introSeen = true; state.seenVersion = "2"; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
+    storyIntro(() => { state.introSeen = true; state.seenVersion = "3"; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
   }
 
   // =====================================================================
@@ -921,7 +1007,7 @@
     if (prop.dataset.k !== propKey) {
       prop.dataset.k = propKey;
       let h = "";
-      if (coverItem) h += `<div class="cover-item ${W.ITEMS[coverItem].w} st-${state.pet ? state.pet.stage : "rookie"}">${ITEM_SVG[coverItem]}</div>`;
+      if (coverItem) h += `<div class="cover-item ${W.ITEMS[coverItem].w} st-${state.pet ? state.pet.stage : "rookie"}">${LK.itemSVG(ITEM_SVG[coverItem])}</div>`;
       if (react === "snowman") h += `<svg class="snowman" viewBox="0 0 30 40"><circle cx="15" cy="29" r="10" fill="#fff" stroke="#b9d9ef"/><circle cx="15" cy="13" r="7" fill="#fff" stroke="#b9d9ef"/><circle cx="12.5" cy="12" r="1" fill="#333"/><circle cx="17.5" cy="12" r="1" fill="#333"/><path d="M15 14 l5 1.5 -5 1z" fill="#FF9A4D"/></svg>`;
       if (react === "hide") h += `<svg class="leafhide" viewBox="0 0 60 40"><path d="M4 34 Q10 4 56 6 Q50 36 4 34Z" fill="#7DBB6A" stroke="#4f8a3a" stroke-width="2"/><path d="M8 32 Q30 20 52 8" stroke="#4f8a3a" stroke-width="1.6" fill="none"/></svg>`;
       prop.innerHTML = h;
@@ -968,7 +1054,7 @@
       b.className = "wx-item" + (glow && it.right ? " glow" : "");
       b.dataset.k = it.key;
       b.setAttribute("aria-label", W.ITEMS[it.key].name + (it.borrowed ? " (borrowed from Skylar)" : ""));
-      b.innerHTML = ITEM_SVG[it.key] + (it.borrowed ? `<span class="borrow">Skylar's</span>` : "");
+      b.innerHTML = LK.itemSVG(ITEM_SVG[it.key]) + (it.borrowed ? `<span class="borrow">Skylar's</span>` : "");
       b.addEventListener("click", (ev) => { ev.stopPropagation(); giveItem(it.key); });
       b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       box.appendChild(b);
@@ -1028,7 +1114,7 @@
     A.play("fanfare");
     const it = W.ITEMS[k];
     openOverlay(`<h2 style="text-align:center">New weather item!</h2>
-      <div class="item-show">${ITEM_SVG[k]}</div>
+      <div class="item-show">${LK.itemSVG(ITEM_SVG[k])}</div>
       <div class="evo-banner">${it.name}</div>
       <p style="text-align:center">${line} It helps in ${WX_WORD[it.w]}${it.kind === "comfort" ? " as a cosy treat" : ""}.</p>
       <div class="btn-row"><button class="btn" id="seeShelf">See the shelf</button><button class="btn primary" data-close>Lovely!</button></div>`);
@@ -1074,9 +1160,9 @@
       const social = friendly(id);
       const act = fav ? "watch" : social ? ["nuzzle", "hop", "wave"][W.hash(id + type) % 3] : (W.hash(id) % 2 ? "wander" : "watch");
       const from = x < 50 ? "l" : "r";
-      html += `<div class="vis ${act} from-${from}" style="left:${x}%;top:${y}%;width:${sz}%;--d:${(i % 12) * 0.12}s;z-index:${10 + row}">${P.petSVG(id)}</div>`;
+      html += `<div class="vis ${act} from-${from}" style="left:${x}%;top:${y}%;width:${sz}%;--d:${(i % 12) * 0.12}s;z-index:${10 + row}">${LK.petSVG(id)}</div>`;
     });
-    const hostHtml = host ? `<div class="vis host" style="left:50%;top:${rows > 2 ? 70 : 66}%;width:${Math.max(16, size * 1.5)}%;z-index:30">${P.petSVG(host)}</div>` : "";
+    const hostHtml = host ? `<div class="vis host" style="left:50%;top:${rows > 2 ? 70 : 66}%;width:${Math.max(16, size * 1.5)}%;z-index:30">${LK.petSVG(host)}</div>` : "";
     const skyArt = type === "rainbow"
       ? `<svg class="cs-sky" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="csr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD6FF"/><stop offset="1" stop-color="#FFF4D6"/></linearGradient></defs><rect width="400" height="240" fill="url(#csr)"/>
           <g class="cs-rainbow" fill="none" stroke-width="9">${["#FF6B6B", "#FFB04A", "#FFE45C", "#7DD37A", "#6BB8FF", "#B08CF0"].map((c, i) => `<path pathLength="1" d="M${20 + i * 8} 190 A${180 - i * 8} ${160 - i * 8} 0 0 1 ${380 - i * 8} 190" stroke="${c}"/>`).join("")}</g>
@@ -1111,14 +1197,14 @@
 
   // ---- what's new (returning players) ----
   function whatsNew(onDone) {
-    openOverlay(`<h2>What's new in version 2.0.0</h2>
-      <div class="new-badge">New: Weather Wonders</div>
+    openOverlay(`<h2>What's new in version 3.0.0</h2>
+      <div class="new-badge">New: 3D look and outfits</div>
       <ul class="fc-list">
-        <li>🌧️ Rain, heat, snow and wind now visit the sanctuary. Each pet feels them in its own way.</li>
-        <li>☂️ Weather items pop up around your pet. Pick the right one, earn tokens and unlock more for the item shelf.</li>
-        <li>🌈 Rare rainbows and meteor showers, when your old friends come back to watch the sky.</li>
-        <li>📖 A memories album to watch those moments again, and a new health meter.</li>
-        <li>📱 Turn your device sideways for a full-screen view with floating buttons.</li>
+        <li>🧊 A new <b>3D look</b> with soft light and shadows. Switch between Classic and 3D look in ⚙️ Settings.</li>
+        <li>🐉 All 27 ultimates are redrawn so they look truly grown up, with bigger wings and their own line colours.</li>
+        <li>👕 <b>Outfits</b>: spend weather tokens on caps, scarves, hoodies, and crowns and capes for ultimates. Find them in 📖, under Outfits.</li>
+        <li>🤸 Pets move in more playful ways, each in its own style.</li>
+        <li>☂️ Weather items now unlock as you earn tokens, so your tokens stay for outfits.</li>
       </ul>
       <div class="btn-row"><button class="btn primary" data-close>Let's go!</button></div>`, onDone);
   }
@@ -1206,7 +1292,7 @@
     const next = 50 - range / 2 + Math.random() * range;
     $("pet").classList.toggle("flip", next < cur);
     wrap.style.left = next + "%";
-    if (Math.random() < 0.12 * tr.jump) setTimeout(() => { if (!busy) petAnim("act-hop", 950); }, 600);
+    if (Math.random() < 0.1 + 0.08 * tr.jump) setTimeout(() => { if (busy || state.pet.asleep || state.pet.sick) return; const mv = pickMove(p.id); petAnim(mv, MOVES[mv]); }, 2600);
     placeItems();
   }
 
@@ -1221,7 +1307,7 @@
         ["Catch cold", () => { if (state.pet.stage !== "egg") { state.pet.sick = { kind: "cold", since: now(), medicated: false }; save(); render(); } }],
         ...["rain", "heat", "snow", "wind", "rainbow", "meteor"].map(w => [W.ICON[w] + " " + w, () => { W.clearForced(state, now()); G.tick(state, now()); W.force(state, w, now(), w === "rainbow" || w === "meteor" ? 15 : 20); tickNow(); }]),
         ["Clear weather", () => { W.clearForced(state, now()); tickNow(); }],
-        ["+5 tokens", () => { const ev = []; state.items.tokens += 5; W.unlockCheck(state, now(), ev); save(); handleEvents(ev); render(); }],
+        ["+5 tokens", () => { const ev = []; W.addTokens(state, 5); W.unlockCheck(state, now(), ev); save(); handleEvents(ev); render(); }],
         ["Unlock all cards", () => { P.ORDER.forEach(id => { if (!state.collection[id]) state.collection[id] = new Date(now()).toISOString(); }); save(); }],
         ["Reset all", (e) => {
           const b = e.currentTarget;
@@ -1383,7 +1469,7 @@
     A.set(state.sound);
     const firstToday = state.wx.forecastDay !== W.dayKey(now());
     if (!state.introSeen) { intro(); state.wx.forecastDay = W.dayKey(now()); }
-    else if (state.seenVersion !== "2") { overlayQueue.push(() => whatsNew(() => { state.seenVersion = "2"; save(); })); if (!overlayOpen) nextOverlay(); }
+    else if (state.seenVersion !== "3") { overlayQueue.push(() => whatsNew(() => { state.seenVersion = "3"; save(); })); if (!overlayOpen) nextOverlay(); }
     if (state.introSeen && firstToday) { overlayQueue.push(() => forecastCard(true)); if (!overlayOpen) nextOverlay(); }
     if (awayGap > 10 * G.MIN) awaySummary(startEvents, awayGap);
     handleEvents(startEvents);
@@ -1392,7 +1478,7 @@
   function showStartScreen() {
     const el = document.createElement("div");
     el.id = "startScreen"; el.className = "start-screen";
-    el.innerHTML = `<div class="start-box"><div class="start-egg">${P.eggSVG(false)}</div>
+    el.innerHTML = `<div class="start-box"><div class="start-egg">${LK.eggSVG(false)}</div>
       <h2>Skylar's Wonder Creatures</h2>
       <button id="startBtn" class="btn primary start-btn">Tap to start</button>
       <p class="start-note">${state.sound.on ? "Music on 🔊" : "Sound is off 🔇 (turn it on with the speaker button)"}</p></div>`;
