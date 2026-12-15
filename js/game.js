@@ -128,7 +128,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "2.1.1";
+  const VERSION = "2.2.0";
   const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -700,12 +700,18 @@
       <div class="set-row"><label for="sSfx">Effects volume</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}"></div>
       <div class="set-row"><span>Heads-up before rainbows and meteor showers</span><button id="sNotify" class="btn">${state.notify ? "On 🔔" : "Off"}</button></div>
       <p id="sNotifyNote" class="set-note hidden"></p>
+      <div class="set-row"><span>Full screen when sideways</span><button id="sFull" class="btn">${store.get("swc-fs") === "0" ? "Off" : "On ⛶"}</button></div>
       <div class="set-row"><span>Today's weather</span><button id="sForecast" class="btn">Forecast</button></div>
       <div class="set-row"><span>Start again with a new egg</span><button id="sEgg" class="btn">New egg</button></div>
       <div class="set-row"><span>Test tools (skip time, hatch now)</span><button id="sTest" class="btn">${DEBUG ? "On" : "Off"}</button></div>
       <p style="font-size:.85rem;color:#8a6a5a">Skylar's Wonder Creatures is free, with no ads. Your game is saved on this device only. All creatures, pictures, music and sounds are original.</p>
       <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`, null, "settings", true);
     swipeToClose($("overlayBox"));
+    document.getElementById("sFull").addEventListener("click", (e) => {
+      const on = store.get("swc-fs") === "0"; store.set("swc-fs", on ? "1" : "0");
+      e.currentTarget.textContent = on ? "On ⛶" : "Off";
+      if (!on) exitFs(true); else if (document.documentElement.classList.contains("land")) enterFs();
+    });
     document.getElementById("sNotify").addEventListener("click", async (e) => {
       const btn = e.currentTarget, note = document.getElementById("sNotifyNote");
       const r = await setNotify(!state.notify);
@@ -1287,8 +1293,36 @@
     else if (rotMode === rotFirst) rotMode = rotMode === "land" ? "port" : "land";
     else { rotMode = "auto"; rotFirst = null; }
     store.set("swc-rotate", rotMode);
-    applyRotate(true);
+    // full screen first: most phones only let a page lock the screen's direction while it is full screen
+    if (rotMode !== "auto" && touchDevice()) enterFs(true).then(() => applyRotate(true));
+    else applyRotate(true);
   });
+
+  // ---- true full screen (no browser bars) ----
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const fsCan = () => { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false; };
+  const appFull = () => { try { return window.matchMedia("(display-mode: fullscreen)").matches; } catch (e) { return false; } };
+  let fsByUs = false, fsHinted = false;
+  function enterFs(force) {
+    if ((!force && store.get("swc-fs") === "0") || fsEl() || appFull() || !fsCan()) return Promise.resolve(false);
+    const el = document.documentElement;
+    try {
+      const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
+      fsByUs = true;
+      return Promise.resolve(p).then(() => true, () => { fsByUs = false; return false; });
+    } catch (e) { fsByUs = false; return Promise.resolve(false); }
+  }
+  function exitFs(always) {
+    if (!fsEl() || (!fsByUs && !always)) { fsByUs = false; return; }
+    fsByUs = false;
+    try { const f = document.exitFullscreen || document.webkitExitFullscreen; const r = f && f.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ }
+  }
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(t => document.addEventListener(t, () => { if (!fsEl()) fsByUs = false; setTimeout(fitScreen, 60); }));
+  // browsers only allow full screen after a tap, so the first tap in the sideways view turns it on
+  document.addEventListener("pointerup", () => {
+    if (document.documentElement.classList.contains("land") && touchDevice()) enterFs();
+  }, true);
+  let wasLand = false;
 
   function fitScreen() {
     const de = document.documentElement, app = $("app");
@@ -1306,6 +1340,10 @@
     const land = want;
     de.classList.toggle("land", land);
     de.classList.remove("wide");
+    if (land && !wasLand && touchDevice() && store.get("swc-fs") !== "0" && !fsEl() && !appFull() && fsCan() && !fsHinted) { fsHinted = true; setTimeout(() => { if (!fsEl()) toast("Tap anywhere to go full screen.", 2600); }, 300); }
+    if (!land && wasLand && rotMode === "auto") exitFs();
+    if (!land) fsHinted = false;
+    wasLand = land;
     if (!land) { setControlsHidden(false); $("uiToggle").classList.add("hidden"); }
     else { $("uiToggle").classList.remove("hidden"); if (store.get("swc-hide-ui") === "1") setControlsHidden(true); }
     if (land) {

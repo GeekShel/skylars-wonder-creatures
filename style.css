@@ -501,6 +501,10 @@ html.land .wx-chip { left: auto; right: 50%; transform: translateX(50%); top: 10
 html.land .egg-info { left: 30%; right: 30%; top: auto; bottom: 18%; }
 html.land.hideui .top, html.land.hideui .status, html.land.hideui #actions, html.land.hideui #skylar, html.land.hideui #banner, html.land.hideui #debug, html.land.hideui #credit, html.land.hideui .wx-chip { opacity: 0; pointer-events: none; }
 html.land .wx-item { min-width: calc(60px * var(--z, 1)); max-width: calc(104px * var(--z, 1)); }
+/* v2.2: sideways corner buttons: big, high contrast, easy to tap (size kept at least 56 px on screen) */
+html.land .top-btns { gap: max(8px, calc(10px / var(--z, 1))); }
+html.land .top .icon-btn { width: max(52px, calc(56px / var(--z, 1))); height: max(52px, calc(56px / var(--z, 1))); border-radius: 16px; font-size: max(1.45rem, calc(1.6rem / var(--z, 1))); background: #fff; border: 2px solid #3a2a2a; box-shadow: 0 3px 0 #3a2a2a, 0 6px 14px #0004; }
+html.land #uiToggle, html.land #btnRotate { background: #3a2a2a; color: #fff; border-color: #fff; box-shadow: 0 3px 0 #000, 0 0 0 3px #3a2a2a55, 0 6px 14px #0005; font-weight: 900; }
 html.land .choices { width: min(calc(420px * var(--z, 1)), calc(100% - 20px)); }
 
 @keyframes rainFall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-30px, 900px) rotate(8deg); } }

@@ -22,6 +22,8 @@ It then opens full screen and works offline.
 
 The 🔄 button beside Settings switches between sideways view, upright view and following the device. If the device won't turn its screen (for example with rotation locked), the game turns its own picture so you can turn the device to match.
 
+Sideways view goes truly full screen (no browser bars) on the first tap, on phones and tablets that allow it. It can be switched off in Settings.
+
 ## Testing
 - `node tests/engine.test.js` and `node tests/weather.test.js` run the game-rules tests.
 - Add `?debug=1` to the address for test buttons (skip time, hatch now, add growth, catch a cold, unlock all cards, start any weather, add tokens, reset).
