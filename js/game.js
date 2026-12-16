@@ -162,7 +162,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "4.0.3";
+  const VERSION = "4.1.0";
   const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -792,9 +792,117 @@
       }
     }
     $("overlayBox").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => {
-      const id = c.dataset.id; const info = P.PETS[id];
-      if (have[id]) toast(`${id}: ${info.desc}.`, 3500); else toast("Hint: " + P.hintFor(id) + ".", 3500);
+      const id = c.dataset.id;
+      if (have[id]) openPetCard(id); else toast("Hint: " + P.hintFor(id) + ".", 3500);
     }));
+  }
+
+  // ---------- Collector's card pop-up (v4.1) ----------
+  // An original trading-card look. Each card opens in its own way, picked by the habit its fun fact is about.
+  const CD = window.SWC_CARDS;
+  let pcOpen = null, pcIgnorePop = false;
+  function collectedText(v) {
+    const d = new Date(v);
+    if (!v || isNaN(d.getTime())) return "Collected in an earlier version";
+    return `Collected ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, ${timeText(d.getTime())}`;
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function petCardHTML(id) {
+    const info = P.PETS[id], fam = info.family, c = PAL[fam];
+    const per = CD.personality(id), f = CD.fact(id), how = CD.howTo(id);
+    const habits = per.habits.length
+      ? per.habits.map(h => `<span class="pc-habit${f && h.key === f.key ? " linked" : ""}">${esc(h.label)}</span>`).join("")
+      : `<span class="pc-habit linked">${esc(per.word)}</span><span class="pc-note">Its habits show once it grows into a champion.</span>`;
+    const path = how.path.map((n, i) => i === how.path.length - 1 ? `<b>${esc(n)}</b>` : esc(n)).join(` <span class="pc-arrow">›</span> `);
+    const bg = info.stage === "ult" ? `linear-gradient(180deg, ${c.ult1}, ${c.ult2})` : `linear-gradient(180deg, ${c.sky1}, ${c.sky2})`;
+    return `<div class="pc-flip">
+      <div class="pc-face pc-back"><div class="pc-back-in">
+        <svg viewBox="0 0 100 120" class="pc-emblem" aria-hidden="true"><path d="M50 12 C72 12 84 44 84 70 C84 94 68 108 50 108 C32 108 16 94 16 70 C16 44 28 12 50 12Z" fill="#FFF3D6" stroke="#E7B95A" stroke-width="4"/><path d="M28 66 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l6 4" fill="none" stroke="#E7B95A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#FFE08A"><path d="M14 20 l2.5 -6 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5z"/><path d="M84 96 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2z"/></g></svg>
+        <div class="pc-back-title">Skylar's<br>Wonder Creatures</div><div class="pc-back-sub">Keeper's card</div></div></div>
+      <div class="pc-face pc-front pc-f-${fam} pc-s-${info.stage}"><div class="pc-holo"></div><div class="pc-shine"></div><div class="pc-in">
+        <div class="pc-top"><span class="pc-name">${esc(id)}</span><span class="pc-stars" aria-label="${stageName(info.stage)}">${stars(info.stage)}</span></div>
+        <div class="pc-sub"><span class="pc-chip">${CD.FAMILY_ICON[fam]} ${P.FAMILY_NAME[fam]} family</span><span class="pc-chip">${stageName(info.stage)}</span><span class="pc-chip pc-mood">${esc(per.word)}</span></div>
+        <div class="pc-art" style="background:${bg}">${LK.petSVG(id)}<span class="pc-no">No. ${String(CD.cardNumber(id)).padStart(2, "0")}</span></div>
+        <p class="pc-desc">${esc(info.desc)}.</p>
+        <div class="pc-sec"><h4>Personality</h4><div class="pc-habits">${habits}</div></div>
+        ${f ? `<div class="pc-sec pc-fact"><h4>💡 Fun fact</h4><p>${esc(f.text)}</p><p class="pc-link">That's its <b>${esc(f.label)}</b> side.</p></div>` : ""}
+        <div class="pc-sec"><h4>🌱 How to meet it</h4><div class="pc-path">${path}</div><p>${esc(how.text)}</p></div>
+        <div class="pc-foot"><span>${collectedText(state.collection[id])}</span><span>Skylar's Sanctuary</span></div>
+      </div></div>
+    </div>`;
+  }
+  function openPetCard(id) {
+    let layer = document.getElementById("petCard");
+    if (!layer) {
+      layer = document.createElement("div"); layer.id = "petCard"; layer.className = "pc-layer";
+      layer.innerHTML = `<div class="pc-stage" id="pcStage"></div><div class="pc-fxbox" id="pcFx"></div>
+        <div class="pc-nav"><button class="btn pc-prev" id="pcPrev" aria-label="Previous card">‹</button><button class="btn primary" id="pcClose">Close</button><button class="btn pc-next" id="pcNext" aria-label="Next card">›</button></div>`;
+      $("overlay").parentNode.appendChild(layer);
+      layer.addEventListener("click", (e) => { if (e.target === layer || e.target.id === "pcStage") closePetCard(); });
+      document.getElementById("pcClose").addEventListener("click", () => closePetCard());
+      document.getElementById("pcPrev").addEventListener("click", () => step(-1));
+      document.getElementById("pcNext").addEventListener("click", () => step(1));
+      let x0 = null;
+      layer.addEventListener("touchstart", e => { if (e.touches.length === 1) x0 = [e.touches[0].clientX, e.touches[0].clientY, Date.now()]; }, { passive: true });
+      layer.addEventListener("touchend", e => {
+        const t = e.changedTouches[0]; if (!x0 || !t) return; let dx = t.clientX - x0[0], dy = t.clientY - x0[1];
+        if (document.documentElement.classList.contains("rot")) { const q = dx; dx = dy; dy = q; }
+        if (Math.abs(dx) > 70 && Math.abs(dy) < 60 && Date.now() - x0[2] < 700) step(dx < 0 ? 1 : -1); x0 = null;
+      }, { passive: true });
+    }
+    function step(d) {
+      const cur = pcOpen && pcOpen.id; const l = CD.BOOK.filter(k => state.collection[k]);
+      if (l.length < 2) return; const i = l.indexOf(cur);
+      show(l[(i + d + l.length) % l.length]);
+    }
+    function show(pid) {
+      clearPcTimers();
+      const st = CD.openStyle(pid);
+      const stage = document.getElementById("pcStage");
+      stage.innerHTML = `<div class="pc-move open-${st.key}" id="pcMove">${petCardHTML(pid)}</div>`;
+      document.getElementById("pcFx").innerHTML = "";
+      pcOpen.id = pid;
+      const mv = document.getElementById("pcMove");
+      const flipAt = parseFloat(getComputedStyle(mv).getPropertyValue("--fa")) * 1000 || 900;
+      // sounds: the first ones play as it moves in, the card flip sound plays as it turns over
+      const lead = st.sounds.filter(x => x !== "cardflip");
+      lead.forEach((snd, i) => pcTimer(() => A.play(snd), i * Math.max(200, flipAt / (lead.length + 1))));
+      pcTimer(() => { A.play("cardflip"); pcBurst(st.fx); }, flipAt);
+      pcTimer(() => { mv.classList.add("opened"); A.play("sparkle"); }, flipAt + 700);
+      // tap the card while it's moving to skip straight to the open card
+      mv.addEventListener("click", () => { if (!mv.classList.contains("opened")) { clearPcTimers(); mv.classList.add("skip", "opened"); } });
+      const l = CD.BOOK.filter(k => state.collection[k]);
+      document.getElementById("pcPrev").classList.toggle("hidden", l.length < 2);
+      document.getElementById("pcNext").classList.toggle("hidden", l.length < 2);
+    }
+    const first = !pcOpen;
+    if (first) {
+      pcOpen = { id, timers: [] };
+      try { history.pushState({ swc: "card" }, ""); pcOpen.nav = true; } catch (e) { pcOpen.nav = false; }
+    }
+    layer.classList.remove("hidden");
+    show(id);
+  }
+  function pcTimer(f, ms) { if (pcOpen) pcOpen.timers.push(setTimeout(f, ms)); }
+  function clearPcTimers() { if (pcOpen) { pcOpen.timers.forEach(clearTimeout); pcOpen.timers = []; } }
+  function pcBurst(syms) {
+    const box = document.getElementById("pcFx"); if (!box) return;
+    for (let i = 0; i < 14; i++) {
+      const e = document.createElement("i"); const ang = i / 14 * Math.PI * 2 + Math.random() * 0.3;
+      e.style.setProperty("--dx", Math.cos(ang) * (110 + Math.random() * 60) + "px");
+      e.style.setProperty("--dy", Math.sin(ang) * (130 + Math.random() * 60) + "px");
+      e.style.animationDelay = (Math.random() * 0.15) + "s";
+      e.textContent = syms[i % syms.length]; box.appendChild(e);
+    }
+    setTimeout(() => { if (box) box.innerHTML = ""; }, 1800);
+  }
+  function closePetCard(fromPop) {
+    if (!pcOpen) return;
+    clearPcTimers();
+    const nav = pcOpen.nav; pcOpen = null;
+    const layer = document.getElementById("petCard");
+    if (layer) { layer.classList.add("hidden"); document.getElementById("pcStage").innerHTML = ""; }
+    if (nav && !fromPop) { pcIgnorePop = true; try { history.back(); } catch (e) { pcIgnorePop = false; } }
   }
 
   function openSettings() {
@@ -1296,6 +1404,8 @@
   function navPush() { if (navOpen) return; try { history.pushState({ swc: "panel" }, ""); navOpen = true; } catch (e) { navOpen = false; } }
   function navDone() { if (!navOpen) return; navOpen = false; if (!navClosing) { navClosing = true; try { history.back(); } catch (e) { /* ignore */ } setTimeout(() => { navClosing = false; }, 400); } }
   window.addEventListener("popstate", () => {
+    if (pcIgnorePop) { pcIgnorePop = false; return; }
+    if (pcOpen) { closePetCard(true); return; }
     if (navClosing) { navClosing = false; return; }
     if (navOpen) { navOpen = false; navClosing = true; const c = $("overlayBox").querySelector("[data-close]"); if (c && !c.classList.contains("hidden") && !$("overlay").classList.contains("hidden")) c.click(); navClosing = false; }
   });
