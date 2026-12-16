@@ -31,7 +31,8 @@
   if (!state.wardrobe || typeof state.wardrobe !== "object") state.wardrobe = { owned: {}, worn: {} };
   if (!state.wardrobe.owned) state.wardrobe.owned = {};
   if (!state.wardrobe.worn) state.wardrobe.worn = {};
-  window.SWC_WEATHER.earnedOf(state); // count tokens already earned before outfits can spend any
+  const ACTS = window.SWC_ACTS || null; // v4: per-pet action animations
+  window.SWC_WEATHER.earnedOf(state); window.SWC_WEATHER.earnedBy(state); // count tokens already earned (v2/v3 saves)
   function applyTheme() {
     LK.setTheme(state.theme);
     document.documentElement.classList.toggle("theme-td", state.theme === "td");
@@ -70,7 +71,10 @@
       ult1: "#9CC2FF", ult2: "#EAF4FF", isle: "#F0F8FF" },
     spark: { sky1: "#D9C9FF", sky2: "#FFF6C8", sun: "#FFE45C", cloud: "#E7DEFF", hill1: "#DDEB8C", hill2: "#C9DC72", ground: "#C4D66A",
       water: "#B9A8FF", flowers: ["#FFE45C", "#B79CFF", "#FFFFFF", "#FFB0E0"], leaf1: "#A6D35E", leaf2: "#C3E06E", far: "#B7A6E8", trunk: "#7E5A4A",
-      ult1: "#7D6BE0", ult2: "#FFE9A8", isle: "#D8EA86" }
+      ult1: "#7D6BE0", ult2: "#FFE9A8", isle: "#D8EA86" },
+    leaf: { sky1: "#BFEBC8", sky2: "#FBFFE8", sun: "#FFE07A", cloud: "#FFFFFF", hill1: "#B9E39A", hill2: "#9ED98A", ground: "#A8DC8E",
+      water: "#A6E3D6", flowers: ["#FF9EC4", "#FFE07A", "#FFFFFF", "#C9A8FF"], leaf1: "#5DB85A", leaf2: "#7FCB6B", far: "#8FC79A", trunk: "#8A6A48",
+      ult1: "#7FCF8E", ult2: "#F2FFD8", isle: "#B6E49A" }
   };
   const SVG_OPEN = `<svg viewBox="0 0 400 328" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">`;
   function flowers(c, spots) {
@@ -81,25 +85,31 @@
       <g class="smoke" fill="#fff" opacity=".7"><circle cx="300" cy="112" r="9"/><circle cx="308" cy="98" r="7"/><circle cx="300" cy="86" r="5"/></g>`;
     if (fam === "ice") return `<path d="M200 200 L262 108 L320 200Z" fill="#CFE6F5"/><path d="M262 108 L246 132 L256 128 L262 138 L270 128 L280 134Z" fill="#fff"/>
       <path d="M290 200 L336 132 L384 200Z" fill="#DCEFFA"/><path d="M336 132 L324 150 L336 146 L346 152Z" fill="#fff"/>`;
+    if (fam === "leaf") return `<g fill="#6FBE6A"><ellipse cx="270" cy="190" rx="44" ry="30"/><ellipse cx="320" cy="180" rx="50" ry="36"/><ellipse cx="364" cy="194" rx="36" ry="24"/></g>
+      <g fill="#FF9EC4"><circle cx="262" cy="180" r="4"/><circle cx="312" cy="164" r="4"/><circle cx="350" cy="182" r="4"/></g><g fill="#FFE07A"><circle cx="262" cy="180" r="1.6"/><circle cx="312" cy="164" r="1.6"/><circle cx="350" cy="182" r="1.6"/></g>`;
     return `<g class="storm"><ellipse cx="290" cy="70" rx="56" ry="20" fill="#B9A6E6"/><ellipse cx="260" cy="62" rx="30" ry="16" fill="#C9B8F0"/><ellipse cx="318" cy="60" rx="28" ry="15" fill="#C9B8F0"/>
       <path class="bolt" d="M290 86 L280 108 L292 108 L284 130 L304 100 L292 100 L300 86Z" fill="#FFE45C" stroke="#E0A800" stroke-width="1"/></g>`;
   }
   function pond(fam, c) {
     if (fam === "fire") return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#7cbfc9" stroke-width="3"/><g class="steam" stroke="#fff" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"><path d="M300 278 q6 -8 0 -16"/><path d="M322 280 q6 -8 0 -16"/><path d="M344 278 q6 -8 0 -16"/></g>`;
     if (fam === "ice") return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#9cc9e3" stroke-width="3"/><path d="M290 290 l14 -4 l10 6 l16 -5 M318 292 l6 8" stroke="#fff" stroke-width="2" fill="none"/>`;
+    if (fam === "leaf") return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#6fbfa8" stroke-width="3"/><g fill="#5DB85A"><ellipse cx="300" cy="290" rx="9" ry="5"/><ellipse cx="338" cy="296" rx="8" ry="4.5"/></g><circle cx="300" cy="288" r="3" fill="#FF9EC4"/>`;
     return `<ellipse cx="320" cy="292" rx="70" ry="18" fill="${c.water}" stroke="#8f7ae0" stroke-width="3"/><g fill="#FFE45C"><circle cx="300" cy="290" r="2"/><circle cx="330" cy="295" r="1.6"/><circle cx="350" cy="288" r="2"/></g>`;
   }
   function tree(fam, x, y, c, big) {
     const k = big ? 1.15 : 1;
     if (fam === "ice") return `<rect x="${x - 8}" y="${y}" width="16" height="${60 * k}" fill="${c.trunk}"/>` +
       [0, 1, 2].map(i => `<path d="M${x - (52 - i * 12) * k} ${y + 20 - i * 34 * k} L${x} ${y - 30 - i * 34 * k} L${x + (52 - i * 12) * k} ${y + 20 - i * 34 * k}Z" fill="${i % 2 ? c.leaf2 : c.leaf1}"/><path d="M${x - 14 * k} ${y - 18 - i * 34 * k} L${x} ${y - 30 - i * 34 * k} L${x + 14 * k} ${y - 18 - i * 34 * k}Z" fill="#fff"/>`).join("");
-    const fruit = fam === "spark" ? `<g class="glowfruit" fill="#FFE45C"><circle cx="${x - 20}" cy="${y - 30}" r="5"/><circle cx="${x + 18}" cy="${y - 50}" r="4"/><circle cx="${x + 26}" cy="${y - 14}" r="4.5"/></g>`
+    const fruit = fam === "leaf" ? `<g fill="#FF9EC4"><circle cx="${x - 20}" cy="${y - 30}" r="5"/><circle cx="${x + 18}" cy="${y - 50}" r="4.5"/><circle cx="${x + 26}" cy="${y - 12}" r="4.5"/></g><g fill="#FFE07A"><circle cx="${x - 20}" cy="${y - 30}" r="1.8"/><circle cx="${x + 18}" cy="${y - 50}" r="1.6"/><circle cx="${x + 26}" cy="${y - 12}" r="1.6"/></g>`
+      : fam === "spark" ? `<g class="glowfruit" fill="#FFE45C"><circle cx="${x - 20}" cy="${y - 30}" r="5"/><circle cx="${x + 18}" cy="${y - 50}" r="4"/><circle cx="${x + 26}" cy="${y - 14}" r="4.5"/></g>`
       : `<g fill="#FFD27A" opacity=".9"><ellipse cx="${x - 22}" cy="${y - 20}" rx="5" ry="3" transform="rotate(30 ${x - 22} ${y - 20})"/><ellipse cx="${x + 20}" cy="${y - 46}" rx="5" ry="3"/></g>`;
     return `<rect x="${x - 11}" y="${y - 10}" width="22" height="${130 * k}" fill="${c.trunk}"/><circle cx="${x}" cy="${y - 20}" r="${46 * k}" fill="${c.leaf1}"/><circle cx="${x - 22}" cy="${y + 4}" r="${28 * k}" fill="${c.leaf1}"/><circle cx="${x + 26}" cy="${y + 2}" r="${30 * k}" fill="${c.leaf2}"/>${fruit}`;
   }
   function islandThing(fam) {
     if (fam === "fire") return `<rect x="194" y="186" width="12" height="34" rx="4" fill="#8B5A3C"/><path class="torch" d="M200 160 Q214 176 206 190 Q200 196 194 190 Q186 176 200 160Z" fill="#FF7A3D"/><path d="M200 172 Q206 182 202 190 Q200 192 198 190 Q194 182 200 172Z" fill="#FFD27A"/>`;
     if (fam === "ice") return `<g fill="#CFEFFF" stroke="#8fc0e0" stroke-width="1.5"><path d="M176 222 L184 170 L192 222Z"/><path d="M196 222 L206 150 L216 222Z"/><path d="M220 222 L226 182 L232 222Z"/></g><path d="M202 160 L206 150 L208 168Z" fill="#fff"/>`;
+    if (fam === "leaf") return `<path d="M200 222 Q198 196 202 172" stroke="#3E8E41" stroke-width="5" fill="none"/><path d="M201 196 Q184 186 178 192 Q188 202 201 198Z" fill="#5DB85A"/><path d="M201 186 Q218 174 226 180 Q214 192 201 189Z" fill="#7FCB6B"/>
+      <g class="orb"><circle cx="202" cy="162" r="13" fill="#FF9EC4"/><circle cx="194" cy="156" r="7" fill="#FFB8D4"/><circle cx="210" cy="156" r="7" fill="#FFB8D4"/><circle cx="202" cy="162" r="5" fill="#FFE07A"/></g>`;
     return `<rect x="197" y="170" width="6" height="52" fill="#8a7a9a"/><circle class="orb" cx="200" cy="164" r="11" fill="#FFE45C" stroke="#E0A800" stroke-width="2"/><path d="M194 160 l6 6 l-2 -6 l6 4" stroke="#fff" stroke-width="1.5" fill="none"/>`;
   }
   function sceneSVG(stage, fam) {
@@ -148,8 +158,8 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "3.0.0";
-  const ACTIONS_EGG = [["eggPet", "✋", "Pet"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
+  const VERSION = "4.0.0";
+  const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
   function stageName(stage) { return { rookie: "Rookie", champ: "Champion", ult: "Ultimate", egg: "Egg" }[stage]; }
@@ -181,7 +191,7 @@
           b.innerHTML = `<span class="a-icon">${icon}</span><span class="a-label">${label}</span><span class="hold"></span>`;
           box.appendChild(b);
         }
-        box.insertAdjacentHTML("beforeend", `<p class="hint">Tap for a quick go. Press and hold Shake or a bath for a hard shake or a long bath.</p>`);
+        box.insertAdjacentHTML("beforeend", `<p class="hint">Tap for a quick go. Press and hold a button for a long sunbathe, a hard shake or a long bath.</p>`);
       } else {
         for (const gr of GROUPS) {
           const b = document.createElement("button");
@@ -217,6 +227,7 @@
     el.classList.toggle("near", p.stage === "egg" && eggNear());
     el.classList.toggle("sleeping", !!p.asleep);
     el.classList.toggle("sick", !!p.sick);
+    if (ACTS) ACTS.sleepClass(el, p.stage === "egg" || p.stage === "gone" ? null : p.id, !!p.asleep && p.stage !== "egg" && p.stage !== "gone");
     $("petWrap").classList.toggle("sick", !!p.sick);
     const low = p.stage !== "egg" && G.METERS.some(m => p.meters[m] < 25);
     el.classList.toggle("sad", low && !p.asleep);
@@ -383,6 +394,16 @@
 
   // ---------- Actions ----------
   let busy = false;
+  // v4: each pet does each action in its own way (styles picked by personality)
+  function actAnim(a) {
+    const p = state.pet;
+    if (!ACTS || !p.id || p.stage === "egg" || p.stage === "gone" || p.sick) return null;
+    const pl = ACTS.play($("pet"), $("actLayer"), p.id, a);
+    if (!pl) return null;
+    const FX = { hearts: () => fx("💗", 2), sparkles: () => fx("✨", 3), drops: () => drops(10), spray: () => drops(6), petals: () => fx("🌸", 3), bang: () => fx("❗", 1), zzzend: () => fx("☀️", 1) };
+    (pl.fx || []).forEach((k, i) => { if (FX[k]) setTimeout(FX[k], 500 + i * 250); });
+    return pl;
+  }
   function voice() { const p = state.pet; if (p.id) { const i = P.PETS[p.id]; A.voice(i.family, i.stage, i.branch); } }
 
   function doAction(a, opt) {
@@ -397,20 +418,22 @@
     if (!res.ok) { A.play("refuse"); petAnim("act-refuse", 600); render(); return; }
     busy = true; setTimeout(() => { busy = false; }, 650);
     const anim = {
-      eggPet: ["act-wobble", "tap"], eggShake: [opt && opt.hard ? "act-rock" : "act-wobble", "shake"],
+      eggSun: ["act-wobble", "sparkle"], eggTap: ["act-wobble", "tap"], eggPet: ["act-wobble", "tap"], eggShake: [opt && opt.hard ? "act-rock" : "act-wobble", "shake"],
       eggWarm: ["act-wobble", "steam"], eggCold: ["act-shiver", "shiver"],
       feedBerry: ["act-chomp", "crunch"], feedMeat: ["act-chomp", "crunch"], play: ["act-hop", "bounce"],
       fetch: [opt && opt.good ? "act-hop" : "act-stumble", "bounce"], groom: ["act-wiggle happy", "brush"],
       pet: ["act-wiggle happy", "purr"], shower: ["act-shake", "splash"], clean: ["act-hop", "pop"],
       sleep: ["", "snore"], wake: ["act-hop", "tap"], medicine: ["act-hop", "sparkle"]
     }[a] || ["", "tap"];
-    if (anim[0]) petAnim(anim[0], a === "groom" || a === "pet" ? 1100 : 1300);
+    const planned = a === "fetch" ? null : actAnim(a);
+    if (planned) busy = true, setTimeout(() => { busy = false; }, 1200);
+    else if (anim[0]) petAnim(anim[0], a === "groom" || a === "pet" ? 1100 : 1300);
     A.play(anim[1]);
     if (["feedBerry", "feedMeat", "play", "pet", "fetch", "wake"].includes(a)) setTimeout(voice, 400);
     if (a === "feedBerry") fx("🍓", 1); if (a === "feedMeat") fx("🍖", 1);
-    if (a === "play") fx("💛", 3); if (a === "pet") fx("💗", 2); if (a === "groom") fx("✨", 4);
-    if (a === "shower") drops(14); if (a === "medicine") fx("✨", 3);
-    if (a === "eggWarm") fx("♨️", 2); if (a === "eggCold") fx("❄️", 3); if (a === "eggPet") fx("💗", 1);
+    if (a === "play") fx("💛", 3);
+    if (!planned) { if (a === "pet") fx("💗", 2); if (a === "groom") fx("✨", 4); if (a === "shower") drops(14); if (a === "medicine") fx("✨", 3); }
+    if (a === "eggWarm") fx("♨️", 2); if (a === "eggCold") fx("❄️", 3); if (a === "eggSun") fx("☀️", opt && opt.long ? 3 : 2); if (a === "eggTap") fx("💗", 1);
     if (res.points) fx("+" + Math.round(res.points), 1);
     render();
   }
@@ -501,7 +524,7 @@
         <div class="flip-face flip-back">Keeper's<br>book</div>
         <div class="flip-face flip-front">${LK.petSVG(id)}<div class="c-name" style="font-weight:800">${id}</div><div class="c-meta">${stars(info.stage)} ${stageName(info.stage)}</div></div>
       </div></div>
-      <p style="text-align:center">${count} of 39 collected</p>
+      <p style="text-align:center">${count} of ${P.ORDER.length} collected</p>
       <div class="btn-row"><button id="addBook" class="btn primary">Add to book</button></div>`);
     setTimeout(() => { const c = document.getElementById("flipCard"); if (c) { c.classList.add("flipped"); A.play("cardflip"); } }, 500);
     document.getElementById("addBook").addEventListener("click", () => {
@@ -570,7 +593,7 @@
   function doActionFetch(good) {
     const res = G.act(state, "fetch", { good }, now());
     save(); handleEvents(res.events); say(res.msg);
-    petAnim(good ? "act-hop" : "act-stumble", 1000);
+    if (!(good && res.ok && actAnim("fetch"))) petAnim(good ? "act-hop" : "act-stumble", 1000);
     A.play("bounce"); if (good) setTimeout(voice, 300);
     if (res.points) fx("+" + Math.round(res.points), 1);
     fx(good ? "🎾" : "💫", 1);
@@ -595,7 +618,7 @@
     document.querySelectorAll(".act").forEach(b => {
       if (b.dataset.g && !b.dataset.a) { b.addEventListener("click", () => openChoices(b.dataset.g)); return; }
       const a = b.dataset.a;
-      const holdable = ["eggShake", "eggWarm", "eggCold"].includes(a);
+      const holdable = ["eggSun", "eggShake", "eggWarm", "eggCold"].includes(a);
       if (!holdable) { b.addEventListener("click", () => doAction(a)); return; }
       let t0 = 0, raf = null;
       const bar = b.querySelector(".hold");
@@ -608,7 +631,7 @@
       b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); doAction(a, {}); } });
     });
   }
-  $("pet").addEventListener("click", () => { const s = state.pet.stage; if (s === "egg") doAction("eggPet"); else if (s !== "gone") doAction("pet"); });
+  $("pet").addEventListener("click", () => { const s = state.pet.stage; if (s === "egg") doAction("eggTap"); else if (s !== "gone") doAction("pet"); });
   $("pet").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pet").click(); } });
 
   $("btnSound").addEventListener("click", () => {
@@ -646,15 +669,18 @@
     let html = `<h2>Sanctuary keeper's book</h2>` + bookTabs(tab);
     if (tab === "outfits") html += outfitsPage();
     else if (tab === "shelf") {
-      const owned = state.items.owned, nx = W.nextUnlock(state);
-      html += `<p>Weather items help your pet through rain, heat, snow and wind. Help it through bad weather to earn tokens.</p>
-        <p class="tokens">🪙 <b>${W.earnedOf(state)}</b> token${W.earnedOf(state) === 1 ? "" : "s"} earned so far${nx ? ` · next item: <b>${W.ITEMS[nx.key].name}</b> at ${nx.at} earned` : " · every item unlocked!"}</p>
-        <p class="set-note">Items unlock as you earn tokens. Your tokens aren't used up, so you can still spend them on outfits.</p>`;
+      const owned = state.items.owned;
+      html += `<p>Weather items help your pet through rain, heat, snow and wind. Help it through each kind of weather to earn that weather's tokens.</p>
+        <p class="set-note">Each weather's tokens unlock that weather's items. They aren't used up, so you can still spend them on outfits.</p>`;
       for (const w of W.TYPES) {
-        html += `<h3 class="fam-head">${W.ICON[w]} ${W.NAME[w]}</h3><div class="shelf">`;
-        for (const k of Object.keys(W.ITEMS).filter(k => W.ITEMS[k].w === w)) {
-          const it = W.ITEMS[k], got = owned[k];
-          const how = got ? (it.kind === "comfort" ? "Cosy treat" : "Shelter") : it.special ? `Rare: maybe after a ${it.special === "rainbow" ? "rainbow" : "meteor shower"}` : `${(W.UNLOCKS.find(u => u[0] === k) || [0, 0])[1]} tokens`;
+        const have = W.earnedBy(state, w), word = w;
+        html += `<h3 class="fam-head">${W.ICON[w]} ${W.NAME[w]} <small class="wx-count">🪙 ${have} ${word} token${have === 1 ? "" : "s"}</small></h3><div class="shelf">`;
+        const rank = (k) => W.ITEMS[k].special ? 99 : (W.unlockNeed(k) || { need: 0 }).need;
+        for (const k of Object.keys(W.ITEMS).filter(k => W.ITEMS[k].w === w).sort((a, b) => rank(a) - rank(b))) {
+          const it = W.ITEMS[k], got = owned[k], nd = W.unlockNeed(k);
+          const how = it.special ? (got ? "Rare prize · Free to use" : `Rare: maybe after a ${it.special === "rainbow" ? "rainbow" : "meteor shower"}`)
+            : got ? "Free to use"
+            : nd ? `Unlocks at ${nd.need} ${word} tokens · ${Math.min(have, nd.need)} of ${nd.need}` : "Free to use";
           html += `<div class="shelf-item${got ? "" : " locked"}${it.special ? " special" : ""}">${LK.itemSVG(ITEM_SVG[k])}${got ? "" : `<span class="lock">🔒</span>`}<span class="c-name">${got ? it.name : "???"}</span><span class="c-meta">${how}</span></div>`;
         }
         html += `</div>`;
@@ -686,7 +712,7 @@
     const grown = p && (p.stage === "champ" || p.stage === "ult");
     let h = `<div class="wardrobe-top"><div class="wardrobe-pet">${grown ? LK.petSVG(p.id, { outfit: wornNow() }) : p && p.stage === "rookie" ? LK.petSVG(p.id) : LK.eggSVG(false)}</div>
       <div class="wardrobe-info"><p class="tokens">🪙 <b>${tk}</b> token${tk === 1 ? "" : "s"} to spend</p>
-      <p class="set-note">${grown ? `Pick what ${p.id} wears. One piece for the head, neck, body and back.` : "Outfits start when your pet grows into a champion. You can still buy them now."} Earn tokens by helping your pet through bad weather.</p></div></div>`;
+      <p class="set-note">${grown ? `Pick what ${p.id} wears. One piece for each body spot: head, eyes, ears, neck, body, back, feet, hand and glow. A new piece on the same spot swaps the old one.` : "Outfits start when your pet grows into a champion. You can still buy them now."} Earn tokens from weather, new cards, growing up, and now and then from care.</p></div></div>`;
     for (const tier of ["common", "special"]) {
       h += `<h3 class="fam-head">${tier === "common" ? "★★ For champions and ultimates" : "★★★ Special, for ultimates only"}</h3><div class="outfits">`;
       for (const k of LK.ORDER.filter(k => LK.OUTFITS[k].tier === tier)) {
@@ -724,9 +750,9 @@
     const n = Object.keys(have).length;
     if (typeof focus !== "string") focus = null;
     let html = `<h2>Sanctuary keeper's book</h2>` + bookTabs("cards") + (focus
-      ? `<p class="placed">New card placed: <b>${focus}</b>, ${P.FAMILY_NAME[P.PETS[focus].family]} family, ${{ rookie: "Rookie", champ: "Champions", ult: "Ultimates" }[P.PETS[focus].stage]} row. <span class="book-count">${n} of 39</span></p>`
-      : `<p>Every creature you have helped find its way. <span class="book-count">${n} of 39</span> collected.</p>`);
-    for (const fam of ["fire", "ice", "spark"]) {
+      ? `<p class="placed">New card placed: <b>${focus}</b>, ${P.FAMILY_NAME[P.PETS[focus].family]} family, ${{ rookie: "Rookie", champ: "Champions", ult: "Ultimates" }[P.PETS[focus].stage]} row. <span class="book-count">${n} of ${P.ORDER.length}</span></p>`
+      : `<p>Every creature you have helped find its way. <span class="book-count">${n} of ${P.ORDER.length}</span> collected.</p>`);
+    for (const fam of P.FAMILIES) {
       html += `<h3 class="fam-head">${P.FAMILY_NAME[fam]} family</h3><div class="cards">`;
       const rookie = P.ROOKIE_OF[fam];
       const ids = [rookie, ...P.PETS[rookie].children, ...P.PETS[rookie].children.flatMap(c => P.PETS[c].children)];
@@ -888,7 +914,7 @@
     let i = 0, timer = null, ended = false;
     A.setScene("story");
     const close = openOverlay(`<div class="story-frame"><div id="storyStage" class="story-stage"></div><p id="storyCap" class="story-cap"></p></div>
-      <div id="storyBadge" class="new-badge story-badge hidden">New: 3D look and outfits · v${VERSION}</div>
+      <div id="storyBadge" class="new-badge story-badge hidden">New: plant family and outfits · v${VERSION}</div>
       <div id="storyDots" class="story-dots">${STORY.map(() => "<i></i>").join("")}</div>
       <div class="btn-row"><button id="storySkip" class="btn">Skip</button><button id="storyNext" class="btn primary">Next</button></div>`, () => {
       ended = true; clearTimeout(timer); renderedKey = ""; if (onDone) onDone();
@@ -911,7 +937,7 @@
   }
 
   function intro() {
-    storyIntro(() => { state.introSeen = true; state.seenVersion = "3"; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
+    storyIntro(() => { state.introSeen = true; state.seenVersion = "4"; save(); say(`A lost egg has arrived at the sanctuary. "${state.pet.note}"`); });
   }
 
   // =====================================================================
@@ -947,7 +973,7 @@
   })();
   const WX_FOR = { rain: "rain", heat: "heat", snow: "snow", wind: "wind" };
   const WX_WORD = { rain: "the rain", heat: "the heat", snow: "the snow", wind: "the wind" };
-  const BUBBLE = { huddle: "🌧️", shiver: "🥶", droop: "🥵", hide: "🍃" };
+  const BUBBLE = { huddle: "🌧️", shiver: "🥶", droop: "🥵", hide: "🍃", rest: "💤" };
   const MOOD_LINE = { calm: "A calm day at the sanctuary.", busy: "A busy weather day at the sanctuary!" };
   function curWeather() { return W.weatherAt(state, now()); }
   function timeText(ms) { return new Date(ms).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, " ").toUpperCase(); }
@@ -996,7 +1022,7 @@
     const react = need && !p.asleep && !p.sick ? (need.bad && need.cover.done ? "snug" : need.reaction) : (e && e.rare && live && !p.asleep ? "sky" : "");
     const cls = "wx-" + react;
     if (pet.dataset.wx !== cls) {
-      ["wx-huddle", "wx-shiver", "wx-droop", "wx-bask", "wx-splash", "wx-snowman", "wx-windride", "wx-hide", "wx-chase", "wx-sway", "wx-play", "wx-snug", "wx-sky"].forEach(c => pet.classList.remove(c));
+      ["wx-huddle", "wx-shiver", "wx-droop", "wx-bask", "wx-splash", "wx-snowman", "wx-windride", "wx-hide", "wx-chase", "wx-sway", "wx-play", "wx-snug", "wx-sky", "wx-rest"].forEach(c => pet.classList.remove(c));
       if (react) pet.classList.add(cls);
       pet.dataset.wx = cls;
     }
@@ -1106,6 +1132,7 @@
       }
       if (e.type === "wxEnd" && e.tokens) toast(`+${e.tokens} weather token${e.tokens > 1 ? "s" : ""} for helping through ${WX_WORD[e.w.type]}`, 3200);
       if (e.type === "wxEnd" && e.drop) q.push(() => itemScene(e.drop, `Found after the ${W.NAME[e.w.type].toLowerCase()}!`));
+      if (e.type === "bonus") toast(`+${e.n} token${e.n > 1 ? "s" : ""} ${{ card: "for a new card in your book", evolve: "for growing up", care: "as a lucky thank-you for your care" }[e.why] || ""}`, 3200);
       if (e.type === "itemUnlocked") q.push(() => itemScene(e.key, "Unlocked with weather tokens!"));
     }
     return q;
@@ -1141,9 +1168,9 @@
     const host = entry.pet && P.PETS[entry.pet] ? entry.pet : null;
     // arrange: families sit together, friendly pets mingle
     const friendly = (id) => { const t = W.persona(id).tag; return !t || t === "cheeky" || t === "splashy"; };
-    const groups = { fire: [], ice: [], spark: [] }, mixers = [];
+    const groups = { fire: [], ice: [], spark: [], leaf: [] }, mixers = [];
     visitors.forEach(id => { (friendly(id) && W.hash(id + entry.id) % 2 ? mixers : groups[P.PETS[id].family]).push(id); });
-    const order = [...groups.fire, ...groups.ice, ...groups.spark];
+    const order = [...groups.fire, ...groups.ice, ...groups.spark, ...groups.leaf];
     mixers.forEach((id, i) => order.splice(W.hash(id + i) % (order.length + 1), 0, id));
     const n = order.length;
     const rows = n <= 8 ? 1 : n <= 18 ? 2 : n <= 30 ? 3 : 4;
@@ -1197,14 +1224,14 @@
 
   // ---- what's new (returning players) ----
   function whatsNew(onDone) {
-    openOverlay(`<h2>What's new in version 3.0.0</h2>
-      <div class="new-badge">New: 3D look and outfits</div>
+    openOverlay(`<h2>What's new in version 4.0.0</h2>
+      <div class="new-badge">New: the plant family</div>
       <ul class="fc-list">
-        <li>🧊 A new <b>3D look</b> with soft light and shadows. Switch between Classic and 3D look in ⚙️ Settings.</li>
-        <li>🐉 All 27 ultimates are redrawn so they look truly grown up, with bigger wings and their own line colours.</li>
-        <li>👕 <b>Outfits</b>: spend weather tokens on caps, scarves, hoodies, and crowns and capes for ultimates. Find them in 📖, under Outfits.</li>
-        <li>🤸 Pets move in more playful ways, each in its own style.</li>
-        <li>☂️ Weather items now unlock as you earn tokens, so your tokens stay for outfits.</li>
+        <li>🌱 A fourth family: <b>plants</b>. Budlet grows into 3 champions and 9 ultimates. Give an egg lots of ☀️ <b>Sunbathe</b> to hatch one. Tapping the egg just makes it wobble.</li>
+        <li>🎬 Every pet now eats, plays, grooms, washes, sleeps and wakes up in its own way. Some sleepwalk, and flyers float while they sleep.</li>
+        <li>🪙 More ways to earn tokens: 1 for each weather you help through, 2 for each new card, 1 each time your pet grows up, and now and then a rare one for good care.</li>
+        <li>☂️ Each weather's tokens unlock that weather's items, at 2, 4 and 6 tokens. Items you already have stay yours.</li>
+        <li>👕 18 outfits: sunglasses, headphones, backpacks and rain boots, plus knight armour, a magic staff and a star glow for ultimates. Mix pieces on different body spots.</li>
       </ul>
       <div class="btn-row"><button class="btn primary" data-close>Let's go!</button></div>`, onDone);
   }
@@ -1280,7 +1307,7 @@
   // ---------- Wandering ----------
   function wander() {
     const p = state.pet; const wrap = $("petWrap");
-    if (p.stage === "egg" || p.stage === "gone" || p.asleep || busy) { if (p.stage === "egg") wrap.style.left = "50%"; return; }
+    if (p.stage === "egg" || p.stage === "gone" || p.asleep || busy || (ACTS && ACTS.busy($("pet")))) { if (p.stage === "egg") wrap.style.left = "50%"; return; }
     const tr = P.traitsFor(p.id);
     const cur = parseFloat(wrap.style.left || "50");
     if (p.sick) { // shuffles slowly, only now and then
@@ -1292,7 +1319,7 @@
     const next = 50 - range / 2 + Math.random() * range;
     $("pet").classList.toggle("flip", next < cur);
     wrap.style.left = next + "%";
-    if (Math.random() < 0.1 + 0.08 * tr.jump) setTimeout(() => { if (busy || state.pet.asleep || state.pet.sick) return; const mv = pickMove(p.id); petAnim(mv, MOVES[mv]); }, 2600);
+    if (Math.random() < 0.1 + 0.08 * tr.jump) setTimeout(() => { if (busy || state.pet.asleep || state.pet.sick || (ACTS && ACTS.busy($("pet")))) return; const mv = pickMove(p.id); petAnim(mv, MOVES[mv]); }, 2600);
     placeItems();
   }
 
@@ -1307,7 +1334,7 @@
         ["Catch cold", () => { if (state.pet.stage !== "egg") { state.pet.sick = { kind: "cold", since: now(), medicated: false }; save(); render(); } }],
         ...["rain", "heat", "snow", "wind", "rainbow", "meteor"].map(w => [W.ICON[w] + " " + w, () => { W.clearForced(state, now()); G.tick(state, now()); W.force(state, w, now(), w === "rainbow" || w === "meteor" ? 15 : 20); tickNow(); }]),
         ["Clear weather", () => { W.clearForced(state, now()); tickNow(); }],
-        ["+5 tokens", () => { const ev = []; W.addTokens(state, 5); W.unlockCheck(state, now(), ev); save(); handleEvents(ev); render(); }],
+        ["+5 tokens", () => { const ev = []; W.addTokens(state, 5, "all"); W.unlockCheck(state, now(), ev); save(); handleEvents(ev); render(); }],
         ["Unlock all cards", () => { P.ORDER.forEach(id => { if (!state.collection[id]) state.collection[id] = new Date(now()).toISOString(); }); save(); }],
         ["Reset all", (e) => {
           const b = e.currentTarget;
@@ -1469,7 +1496,7 @@
     A.set(state.sound);
     const firstToday = state.wx.forecastDay !== W.dayKey(now());
     if (!state.introSeen) { intro(); state.wx.forecastDay = W.dayKey(now()); }
-    else if (state.seenVersion !== "3") { overlayQueue.push(() => whatsNew(() => { state.seenVersion = "3"; save(); })); if (!overlayOpen) nextOverlay(); }
+    else if (state.seenVersion !== "4") { overlayQueue.push(() => whatsNew(() => { state.seenVersion = "4"; save(); })); if (!overlayOpen) nextOverlay(); }
     if (state.introSeen && firstToday) { overlayQueue.push(() => forecastCard(true)); if (!overlayOpen) nextOverlay(); }
     if (awayGap > 10 * G.MIN) awaySummary(startEvents, awayGap);
     handleEvents(startEvents);

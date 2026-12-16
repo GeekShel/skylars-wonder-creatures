@@ -160,7 +160,7 @@ function quad(o) {
   out.push(E(bx, by, brx, bry, m, O));
   if (o.belly) out.push(E(bx - 2 * s, by + bry * 0.35, brx * 0.6, bry * 0.45, o.belly, 'fill-opacity="0.9"'));
   if (o.marks) out.push(o.marks({ bx, by, brx, bry, s }));
-  BODY = { kind: "quad", x: bx, y: by, rx: brx, ry: bry, s };
+  BODY = { kind: "quad", x: bx, y: by, rx: brx, ry: bry, s, feet: [bx - brx * 0.55, bx + brx * 0.45].map(lx => ({ x: lx, y: footY, w: legW, leg: true })) };
   if (HOOK && HOOK.body) out.push(HOOK.body(BODY));
   for (const lx of [bx - brx * 0.55, bx + brx * 0.45]) {
     out.push(`<rect x="${f1(lx - legW)}" y="${f1(by + bry * 0.2)}" width="${f1(legW * 2)}" height="${f1(footY - by - bry * 0.2)}" rx="${f1(legW)}" fill="${m}" ${O}/>`);
@@ -181,7 +181,7 @@ function biped(o) {
   const by = 4 * s, brx = 21 * s * (o.wide || 1), bry = 21 * s, hy = by - bry - 10 * s, hr = 17 * s * (o.head || 1);
   const footY = 30;
   if (o.back) out.push(o.back({ by, brx, bry, hy, hr, s }));
-  BODY = { kind: "biped", x: 0, y: by, rx: brx, ry: bry, s };
+  BODY = { kind: "biped", x: 0, y: by, rx: brx, ry: bry, s, feet: [-1, 1].map(d => ({ x: d * brx * 0.55, y: footY - 1 + 4.2 * s, w: 8.5 * s })) };
   if (HOOK && HOOK.behind) out.push(HOOK.behind(BODY));
   if (o.tail) out.push(o.tail({ by, brx, bry, s }));
   for (const d of [-1, 1]) out.push(`<rect x="${f1(d * brx * 0.55 - 6.5 * s)}" y="${f1(by)}" width="${f1(13 * s)}" height="${f1(footY - by)}" rx="${f1(6 * s)}" fill="${m}" ${O}/>` + E(d * brx * 0.55, footY - 1, 8.5 * s, 4.2 * s, m, O) + [-1, 0, 1].map(k => C(d * brx * 0.55 + k * 4 * s, footY - 3 * s, 1.1 * s, "#FFFFFF")).join(""));
@@ -395,6 +395,105 @@ const ULT = {
     face(0, -12, 18, "calm", m, "smile") + `<path d="M-20 -36 Q0 -46 20 -36" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/>` +
     sparkles([[-40, 20, 3], [40, -30, 3.5]], MY2); },
 };
+// ---------- v4: the plant family ----------
+const PG = "#9ED98A", LD = "#5DB85A", LM = "#7FCB6C", STEM = "#4E9A47", BARK = "#A9744F", PINK = "#FFB8D4";
+// ---------- little plant parts ----------
+// a leaf from (x,y), length L, width w, pointing at angle a (degrees, 0 = right)
+const leaf = (x, y, L, w, a, fill, vein = STEM) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})">` +
+  Pa(`M0 0 Q${f1(L * 0.45)} ${f1(-w)} ${f1(L)} 0 Q${f1(L * 0.45)} ${f1(w)} 0 0Z`, fill, O + ' stroke-linejoin="round"') +
+  `<path d="M${f1(L * 0.08)} 0 L${f1(L * 0.82)} 0" stroke="${vein}" stroke-width="0.8" stroke-linecap="round" opacity=".7"/></g>`;
+const flower = (x, y, r, petal, mid, n = 5, a0 = 0) => { let o = ""; for (let i = 0; i < n; i++) { const a = a0 + i * 2 * Math.PI / n; o += E(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.5, r * 0.36, petal, O + " " + rot(a * 180 / Math.PI, x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62)); } return o + C(x, y, r * 0.34, mid, O); };
+const sprout = (x, y, s, l = LD) => `<path d="M${f1(x)} ${f1(y)} Q${f1(x - 1 * s)} ${f1(y - 5 * s)} ${f1(x)} ${f1(y - 9 * s)}" stroke="${STEM}" stroke-width="${f1(2 * s)}" fill="none" stroke-linecap="round"/>` + leaf(x, y - 8 * s, 11 * s, 4.5 * s, -150, l) + leaf(x, y - 9 * s, 13 * s, 5 * s, -35, LM);
+const clover = (x, y, s) => [-90, 30, 150].map(a => { const r = a * Math.PI / 180; const cx = x + Math.cos(r) * 4.2 * s, cy = y + Math.sin(r) * 4.2 * s; return C(cx + Math.cos(r + 1.2) * 1.8 * s, cy + Math.sin(r + 1.2) * 1.8 * s, 3 * s, LD, O) + C(cx + Math.cos(r - 1.2) * 1.8 * s, cy + Math.sin(r - 1.2) * 1.8 * s, 3 * s, LD, O); }).join("") + C(x, y, 1.6 * s, STEM);
+const mushroom = (x, y, s, cap = "#E8604C") => `<rect x="${f1(x - 3 * s)}" y="${f1(y - 6 * s)}" width="${f1(6 * s)}" height="${f1(7 * s)}" rx="${f1(2.5 * s)}" fill="#FFF4DC" ${O}/>` + Pa(`M${f1(x - 9 * s)} ${f1(y - 5 * s)} Q${f1(x - 8 * s)} ${f1(y - 15 * s)} ${f1(x)} ${f1(y - 15 * s)} Q${f1(x + 8 * s)} ${f1(y - 15 * s)} ${f1(x + 9 * s)} ${f1(y - 5 * s)}Z`, cap) + C(x - 4 * s, y - 10 * s, 1.6 * s, "#FFFFFF") + C(x + 3 * s, y - 12 * s, 1.3 * s, "#FFFFFF") + C(x + 5 * s, y - 8 * s, 1.1 * s, "#FFFFFF");
+const leafWing = wingWrap((cx, cy, d, span, h, fill, vein) => {
+  const p = `M${f1(cx)} ${f1(cy)} C${f1(cx + d * span * 0.25)} ${f1(cy - h * 1.15)} ${f1(cx + d * span * 0.85)} ${f1(cy - h * 1.2)} ${f1(cx + d * span)} ${f1(cy - h * 0.95)} C${f1(cx + d * span * 0.85)} ${f1(cy - h * 0.25)} ${f1(cx + d * span * 0.45)} ${f1(cy + h * 0.15)} ${f1(cx)} ${f1(cy)}Z`;
+  let v = `<path d="M${f1(cx)} ${f1(cy)} Q${f1(cx + d * span * 0.5)} ${f1(cy - h * 0.75)} ${f1(cx + d * span * 0.95)} ${f1(cy - h * 0.92)}" stroke="${vein}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  for (const t of [0.3, 0.5, 0.7]) { const bx = cx + d * span * t * 0.98, by = cy - h * (0.42 + t * 0.55) * 0.95; v += `<path d="M${f1(bx)} ${f1(by)} l${f1(d * span * 0.12)} ${f1(h * 0.28)} M${f1(bx)} ${f1(by)} l${f1(d * span * 0.06)} ${f1(-h * 0.26)}" stroke="${vein}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".8"/>`; }
+  return Pa(p, fill) + v;
+});
+
+const EXTRA = {
+  Budlet: { behind: leaf(-15, 8, 11, 4.5, 160, LM) + leaf(15, 8, 11, 4.5, 20, LM), front: sprout(0, -15, 1) + C(1.5, -27.5, 2.6, PINK, O) },
+  Cloverhop: { behind: leaf(14, 22, 12, 5, 20, LD) + C(27, 24, 5, PINK, O) + C(25, 20, 3, "#FFD3E4"), front: clover(0, -31, 1.05) + flower(-7, -46, 4.5, PINK, "#FFE07A") },
+  Mosswump: { behind: leaf(-15, 20, 10, 4.5, 165, LD), front: mushroom(7, -26, 0.95) + leaf(-11, -28, 9, 3.5, -130, LM) },
+  Petalpuff: { behind: [...Array(10)].map((_, i) => { const a = i * Math.PI / 5; return E(Math.cos(a) * 18, -13 + Math.sin(a) * 16, 7.5, 4.6, PINK, O + " " + rot(a * 180 / Math.PI, Math.cos(a) * 18, -13 + Math.sin(a) * 16)); }).join(""), front: flower(0, -29, 5, "#FFFFFF", "#FFD54A", 6) }
+};
+Object.assign(ULT, {
+  Sunroar: () => shadow(44) + quad({ s: 1.4, main: PG, legs: "stubby", head: 1.05, eyes: "bright", claws: true,
+    tail: ({ bx, by, brx, s }) => tube(`M${f1(bx + brx * 0.85)} ${f1(by)} Q${f1(bx + brx + 8 * s)} ${f1(by)} ${f1(bx + brx + 3 * s)} ${f1(by - 15 * s)}`, 4.5, LD) + flower(bx + brx + 2 * s, by - 19 * s, 6 * s, NB, NB2, 7),
+    marks: ({ bx, by, brx, bry, s }) => leaf(bx - brx * 0.1, by - bry * 0.5, 12 * s, 4 * s, -20, LD) + leaf(bx + brx * 0.35, by - bry * 0.35, 10 * s, 3.5 * s, -5, LD),
+    behindHead: ({ hx, hy, hr, s }) => { let o = ""; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rx = hx + Math.cos(a) * hr * 1.25, ry = hy + Math.sin(a) * hr * 1.12; o += E(rx, ry, 8 * s, 4.2 * s, NB, O + " " + rot(a * 180 / Math.PI, rx, ry)); } return o + E(hx, hy, hr * 1.12, hr * 1.0, NB2, O) + [...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return C(hx + Math.cos(a) * hr * 1.03, hy + Math.sin(a) * hr * 0.92, 1.3 * s, NB); }).join(""); },
+    onHead: ({ hx, hy, hr, s }) => [-1, 1].map(d => leaf(hx + d * hr * 0.35, hy - hr * 0.78, 9 * s, 3.4 * s, -90 + d * 28, LD)).join(""),
+    afterFace: ({ hx, hy, hr, s }) => Pa(`M${f1(hx)} ${f1(hy - hr * 0.72)} l${f1(3 * s)} ${f1(3.5 * s)} l${f1(-3 * s)} ${f1(3.5 * s)} l${f1(-3 * s)} ${f1(-3.5 * s)}Z`, NB2, `stroke="${NB}" stroke-width="1.2"`) }) +
+    sparkles([[-48, -40, 4], [44, -44, 3.5], [50, 4, 3]], NB),
+  Snapdrake: () => shadow(24) + biped({ s: 1.05, main: PG, belly: "#E6F7D8", eyes: "sharp", mouth: "fang",
+    back: ({ by }) => leafWing(-10, by - 12, -1, 48, 40, RG, RG2) + leafWing(10, by - 12, 1, 48, 40, RG, RG2),
+    tail: ({ by, brx }) => tube(`M${f1(brx * 0.5)} ${f1(by + 14)} Q${f1(brx + 24)} ${f1(by + 24)} ${f1(brx + 20)} ${f1(by - 2)} Q${f1(brx + 16)} ${f1(by - 12)} ${f1(brx + 8)} ${f1(by - 8)}`, 5, LD) + leaf(brx + 14, by + 16, 9, 3.5, 60, LD) + C(brx + 8, by - 8, 4.5, RG2, O) + C(brx + 6.5, by - 9.5, 1.3, "#FFFFFF"),
+    behindHead: ({ hy, hr }) => [-1, 1].map(d => { const x = d * hr * 0.72, y = hy - hr * 0.55, a = d * 38;
+      let t = ""; for (let i = -2; i <= 2; i++) { const tx = x + Math.cos((a - 90 + i * 22) * Math.PI / 180) * hr * 0.66, ty = y + Math.sin((a - 90 + i * 22) * Math.PI / 180) * hr * 0.44; t += Pa(`M${f1(tx - 1.6)} ${f1(ty + 1)} L${f1(tx + (tx - x) * 0.25)} ${f1(ty + (ty - y) * 0.45)} L${f1(tx + 1.6)} ${f1(ty + 1)}Z`, "#FFFFFF", 'stroke="#8a6a5a" stroke-width="0.5"'); }
+      return t + E(x, y, hr * 0.7, hr * 0.46, PG, O + " " + rot(a, x, y)) + E(x, y + 1.5, hr * 0.52, hr * 0.3, RG2, rot(a, x, y + 1.5)); }).join(""),
+    marks: ({ by, brx, s }) => [-1, 1].map(d => Pa(`M${f1(d * brx * 0.72)} ${f1(by - 6 * s)} l${f1(d * 4 * s)} ${f1(3 * s)} l${f1(-d * 4 * s)} ${f1(3 * s)}`, "none", `stroke="${RG}" stroke-width="1.6" stroke-linecap="round"`)).join("") }),
+  Fernwhisp: () => { const fern = (d) => { let o = tube(`M${d * 4} -24 Q${d * 10} -40 ${d * 20} -42 Q${d * 27} -42 ${d * 25} -36 Q${d * 23} -32 ${d * 19} -35`, 2.4, LD); for (const t of [0.25, 0.5, 0.75]) { const x = d * (4 + 14 * t), y = -24 - 18 * t; o += leaf(x, y, 6, 2.4, d > 0 ? -140 : -40, LM); } return o; };
+    return shadow(12) + aura(42, MY) + bugWings(0, -2, 1.35, MY2) +
+      [-16, 0, 16].map((x, i) => `<path d="M${x * 0.3} 16 Q${x * 0.7} 30 ${x} 38" stroke="${STEM}" stroke-width="1.6" fill="none" stroke-linecap="round"/>` + Pa(`M${x - 3.5} 36 Q${x} 46 ${x + 3.5} 36 Q${x} 39 ${x - 3.5} 36Z`, i === 1 ? MY2 : MY)).join("") +
+      [-1, 1].map(fern).join("") +
+      leaf(-6, 16, 11, 4, 120, LM) + leaf(6, 16, 11, 4, 60, LM) + leaf(0, 17, 10, 4, 90, LD) +
+      E(0, 6, 12, 13, PG, O) + E(0, 9, 7.5, 8, "#E6F7D8") + [-1, 1].map(d => E(d * 11, 4, 3.5, 6, PG, O + " " + rot(d * -30, d * 11, 4))).join("") +
+      E(0, -14, 14, 12.5, PG, O) + face(0, -15, 14, "calm", PG, "smile") + flower(9, -25, 4, MY, MY2, 5) +
+      sparkles([[-36, -28, 4], [34, -40, 3], [38, 14, 3.5], [-40, 14, 2.5]], MY2); },
+  Oakshell: () => shadow(48) + quad({ s: 1.45, main: PG, fat: 1.15, long: 1.0, legs: "stubby", head: 0.92, eyes: "bright",
+    tail: ({ bx, by, brx, s }) => Pa(`M${f1(bx + brx * 0.85)} ${f1(by + 2 * s)} L${f1(bx + brx + 6 * s)} ${f1(by + 6 * s)} L${f1(bx + brx * 0.85)} ${f1(by + 9 * s)}Z`, PG),
+    marks: ({ bx, by, brx, bry, s }) => { const top = by - bry * 1.02, L = bx - brx * 0.95, R = bx + brx * 0.95, base = by + bry * 0.25;
+      let o = Pa(`M${f1(L)} ${f1(base)} Q${f1(L - 2 * s)} ${f1(top)} ${f1(bx)} ${f1(top - 4 * s)} Q${f1(R + 2 * s)} ${f1(top)} ${f1(R)} ${f1(base)}Z`, "#6FB35E");
+      o += `<path d="M${f1(L + 1)} ${f1(base - 1.5 * s)} L${f1(R - 1)} ${f1(base - 1.5 * s)}" stroke="${NB}" stroke-width="${f1(3.2 * s)}" stroke-linecap="round"/>`;
+      for (const [u, v] of [[-0.45, 0.45], [0, 0.4], [0.45, 0.45], [-0.22, 0.05], [0.22, 0.05]]) { const x = bx + u * brx, y = top + (base - top) * (0.15 + v) ; let hx = ""; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; hx += (k ? "L" : "M") + f1(x + Math.cos(a) * 5.4 * s) + " " + f1(y + Math.sin(a) * 4.4 * s); } o += `<path d="${hx}Z" fill="none" stroke="${NB}" stroke-width="1.1" opacity=".9"/>`; }
+      const tx = bx + 6 * s, ty = top - 2 * s; { const s0 = s; s = s0 * 0.8; }
+      o += `<rect x="${f1(tx - 2.6 * s)}" y="${f1(ty - 14 * s)}" width="${f1(5.2 * s)}" height="${f1(16 * s)}" rx="${f1(1.5 * s)}" fill="${BARK}" ${O}/>` + `<path d="M${f1(tx)} ${f1(ty - 9 * s)} l${f1(6 * s)} ${f1(-5 * s)}" stroke="${BARK}" stroke-width="${f1(2.4 * s)}" stroke-linecap="round"/>`;
+      o += C(tx - 9 * s, ty - 18 * s, 9 * s, LD, O) + C(tx + 9 * s, ty - 20 * s, 9 * s, LD, O) + C(tx, ty - 26 * s, 11 * s, LM, O) + C(tx + 3 * s, ty - 16 * s, 8 * s, LM, O);
+      for (const [dx, dy] of [[-10, -20], [8, -26], [-2, -32], [12, -16], [-4, -17]]) o += flower(tx + dx * s, ty + dy * s, 3.4 * s, NB2, NB, 5);
+      for (const [dx, dy] of [[4, -21], [-8, -27]]) o += C(tx + dx * s, ty + dy * s, 1.9 * s, NB, O);
+      return o; },
+    afterFace: ({ hx, hy, hr, s }) => leaf(hx + hr * 0.2, hy - hr * 0.85, 8 * s, 3 * s, -60, LM) }) + sparkles([[-48, -46, 3.5], [50, -56, 3]], NB),
+  "Prickle Rex": () => shadow(36) + biped({ s: 1.2, main: PG, belly: "#E6F7D8", wide: 1.08, eyes: "sharp", mouth: "grin",
+    back: ({ by, brx, bry, s }) => [...Array(7)].map((_, i) => { const t = Math.PI * (1.08 + i * 0.14), x = Math.cos(t) * brx * 1.02, y = by + Math.sin(t) * bry * 1.02, ox = Math.cos(t) * 9 * s, oy = Math.sin(t) * 9 * s; return Pa(`M${f1(x - oy * 0.45)} ${f1(y + ox * 0.45)} L${f1(x + ox)} ${f1(y + oy)} L${f1(x + oy * 0.45)} ${f1(y - ox * 0.45)}Z`, RG, O + ' stroke-linejoin="round"'); }).join(""),
+    tail: ({ by, brx, s }) => tube(`M${f1(brx * 0.4)} ${f1(by + 14 * s)} Q${f1(brx + 22 * s)} ${f1(by + 22 * s)} ${f1(brx + 22 * s)} ${f1(by + 4 * s)}`, 10, PG) + [0, 1, 2].map(i => Pa(`M${f1(brx + 4 * s + i * 7 * s)} ${f1(by + 12 * s - i * 4 * s)} l${f1(2 * s)} ${f1(-6 * s)} l${f1(3 * s)} ${f1(5 * s)}Z`, RG)).join(""),
+    marks: ({ by, brx, bry, s }) => [[-0.7, -0.3], [-0.75, 0.25], [0.7, -0.3], [0.75, 0.25], [-0.55, -0.7], [0.55, -0.7]].map(([u, v]) => `<path d="M${f1(u * brx - 1.6)} ${f1(by + v * bry)} l1.6 -2.4 l1.6 2.4" stroke="#FFFFFF" stroke-width="1" fill="none" stroke-linecap="round"/>`).join(""),
+    onHead: ({ hy, hr, s }) => [-1, 0, 1].map(k => Pa(`M${f1(k * 6 * s - 2.5 * s)} ${f1(hy - hr * 0.8)} l${f1(2.5 * s)} ${f1(-5 * s)} l${f1(2.5 * s)} ${f1(5 * s)}Z`, RG)).join("") + flower(hr * 0.62, hy - hr * 0.78, 7 * s, RG2, "#FFD54A", 6) }),
+  Mooncap: () => shadow(16) + aura(44, MY) +
+    [[-34, 10, 2.5], [36, 0, 2], [-28, -4, 1.6], [30, 20, 1.8], [24, -50, 1.5]].map(([x, y, r]) => C(x, y, r, MY2, 'fill-opacity="0.8"')).join("") +
+    [-1, 1].map(d => leaf(d * 7, 26, 8, 3, d > 0 ? 20 : 160, LD)).join("") +
+    E(0, 15, 12, 12, PG, O) + E(0, 18, 7, 7, "#E6F7D8") + [-1, 1].map(d => E(d * 11, 13, 3.2, 5.5, PG, O + " " + rot(d * -35, d * 11, 13))).join("") +
+    E(0, -4, 15, 13, PG, O) + face(0, -4, 14, "calm", PG, "smile") +
+    Pa("M-34 -16 Q-33 -50 0 -52 Q33 -50 34 -16 Q0 -10 -34 -16Z", MY) + E(0, -16, 32, 4.5, "#EEE6FF", O) +
+    [[-18, -30, 5], [4, -42, 4.5], [20, -28, 4], [-4, -26, 3], [-26, -22, 2.6], [26, -20, 2.4]].map(([x, y, r]) => C(x, y, r, MY2, O)).join("") +
+    Pa("M8 -58 A7 7 0 1 0 16 -48 A5.5 5.5 0 1 1 8 -58Z", MY2, O) +
+    sparkles([[-42, -30, 3.5], [42, -40, 3], [44, 18, 3]], MY2),
+  Blossomane: () => shadow(40) + quad({ s: 1.3, main: PG, legs: "long", hoof: NB, head: 0.95, eyes: "bright",
+    back: ({ bx, by, s }) => leafWing(bx - 4 * s, by - 6 * s, 1, 34 * s, 30 * s, LM, NB),
+    tail: ({ bx, by, brx, s }) => [0, 1, 2].map(i => flower(bx + brx + 4 * s + i * 2 * s, by - 2 * s + i * 8 * s, (7 - i) * s, NB2, NB, 5, i)).join(""),
+    marks: ({ bx, by, brx, bry, s }) => [-0.3, 0, 0.3].map((u, i) => leaf(bx + u * brx, by - bry * 0.85, 8 * s, 3 * s, -80 + i * 20, NB, "#a07a10")).join(""),
+    behindHead: ({ hx, hy, hr, s }) => ears(hx, hy, hr, "pony", PG) + [[0.75, -0.75, 7], [1.15, -0.25, 6.5], [1.25, 0.35, 6], [0.3, -1.0, 6]].map(([u, v, r], i) => flower(hx + u * hr, hy + v * hr, r * s, NB2, NB, 5, i * 0.6)).join(""),
+    onHead: ({ hx, hy, hr, s }) => uniHorn(hx, hy - hr * 0.8, s, NB) + flower(hx - hr * 0.55, hy - hr * 0.75, 4.5 * s, NB2, NB, 5) }) +
+    sparkles([[-44, -48, 3.5], [44, -50, 3], [-50, 0, 2.5]], NB),
+  Ivyfang: () => shadow(32) + quad({ s: 1.25, main: PG, head: 1.0, eyes: "sharp", mouth: "fang", claws: true,
+    tail: ({ bx, by, brx, s }) => [0, 1, 2, 3].map(i => leaf(bx + brx * 0.8 + i * 3 * s, by - i * 7 * s, 16 * s, 6.5 * s, -25 - i * 22, i % 2 ? RG : "#5E5274", "#2f2838")).join("") + [[0, 0], [3, 2], [-1, 3.5]].map(([dx, dy]) => C(bx + brx + 10 * s + dx * s, by - 30 * s + dy * s, 2.6 * s, RG2, O)).join(""),
+    marks: ({ bx, by, brx, bry, s }) => `<path d="M${f1(bx - brx * 0.8)} ${f1(by + bry * 0.4)} Q${f1(bx - brx * 0.2)} ${f1(by - bry * 0.9)} ${f1(bx + brx * 0.3)} ${f1(by + bry * 0.1)} T${f1(bx + brx * 0.85)} ${f1(by - bry * 0.3)}" stroke="${RG}" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+      [[-0.55, -0.15, -60], [-0.05, -0.35, 20], [0.45, -0.05, -40]].map(([u, v, a]) => leaf(bx + u * brx, by + v * bry, 7 * s, 2.8 * s, a, RG, "#2f2838")).join("") + C(bx + 0.2 * brx, by + 0.15 * bry, 2 * s, RG2, O),
+    behindHead: ({ hx, hy, hr, s }) => ears(hx, hy, hr, "fox", PG, RG),
+    onHead: ({ hx, hy, hr, s }) => Pa(`M${f1(hx - hr * 1.0)} ${f1(hy - 1 * s)} Q${f1(hx)} ${f1(hy - hr * 0.5)} ${f1(hx + hr * 1.0)} ${f1(hy - 1 * s)} Q${f1(hx)} ${f1(hy + hr * 0.32)} ${f1(hx - hr * 1.0)} ${f1(hy - 1 * s)}Z`, RG, "") + leaf(hx + hr * 0.15, hy - hr * 0.82, 8 * s, 3 * s, -70, RG, "#2f2838") }),
+  Lilyloom: () => E(0, 30, 44, 9, MY2, O) + Pa("M0 30 L22 22 L14 31Z", "#C9F4E6", "") + `<ellipse cx="0" cy="34" rx="52" ry="5" fill="none" stroke="${MY2}" stroke-width="1" opacity=".6"/>` +
+    flower(-30, 26, 6, MY, "#FFE07A", 6) + flower(32, 27, 5, "#FFFFFF", MY2, 6) + aura(42, MY) +
+    [-1, 1].map(d => tube(`M${d * 8} 4 Q${d * 30} 0 ${d * 36} 16`, 3, MY2)).join("") +
+    E(0, 12, 15, 13, PG, O) + E(0, 15, 9, 8, "#E6F7D8") + [-1, 1].map(d => E(d * 9, 23, 6, 3.5, PG, O)).join("") +
+    [...Array(7)].map((_, i) => { const a = Math.PI * (1.12 + i * 0.127), x = Math.cos(a) * 17, y = -16 + Math.sin(a) * 15; return E(x, y, 8, 4, i % 2 ? MY : "#D3C2FF", O + " " + rot(a * 180 / Math.PI, x, y)); }).join("") +
+    [-1, 1].map(d => leaf(d * 10, -22, 13, 4.5, d > 0 ? -25 : -155, LM)).join("") +
+    E(0, -14, 15, 13.5, PG, O) + face(0, -14, 15, "calm", PG, "smile") + C(0, -29, 3, MY2, O) +
+    sparkles([[-42, -36, 3.5], [40, -40, 3], [46, 6, 2.5]], MY)
+});
+
+// Leafy extras for the plant rookie and champions (they use the shared body shapes).
+function extra(id) { return EXTRA[id] || null; }
 // Draw one ultimate. hook (optional) adds outfit layers: behind = behind the body, body = on the body, front = on top.
 // Returns the drawing plus where its face and body are.
 function drawUlt(id, hook) {
@@ -406,7 +505,7 @@ function drawUlt(id, hook) {
   HOOK = null;
   return { svg, info };
 }
-const api = { LINES, ULT, drawUlt };
+const api = { LINES, ULT, drawUlt, extra };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 root.SWC_ULTS = api;
 })(typeof window !== "undefined" ? window : globalThis);

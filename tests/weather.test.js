@@ -100,10 +100,11 @@ test("helping through bad weather earns tokens that unlock items", () => {
   const { s, t } = withPet("Cocoa"); W.force(s, "rain", t, 20); run(s, t, 1);
   W.giveItem(s, "umbrella", t + MIN);
   const { ev } = run(s, t + MIN, 25);
-  const end = ev.find(e => e.type === "wxEnd"); assert.ok(end && end.tokens >= 2, JSON.stringify(end));
-  const ev2 = []; W.addTokens(s, 3); W.unlockCheck(s, t, ev2);
-  assert.ok(s.items.owned.fan && s.items.owned.blanket);
-  assert.ok(ev.concat(ev2).some(e => e.type === "itemUnlocked" && e.key === "blanket"));
+  const end = ev.find(e => e.type === "wxEnd"); assert.ok(end && end.tokens === 1, JSON.stringify(end));
+  assert.strictEqual(W.earnedBy(s, "rain"), 1);
+  const ev2 = []; W.addTokens(s, 1, "rain"); W.unlockCheck(s, t, ev2);
+  assert.ok(s.items.owned.cocoa && !s.items.owned.shelter && !s.items.owned.fan);
+  assert.ok(ev2.some(e => e.type === "itemUnlocked" && e.key === "cocoa"));
 });
 test("no tokens when the pet was left in the rain", () => {
   const { s, t } = withPet("Cocoa"); W.force(s, "rain", t, 20);
@@ -143,5 +144,29 @@ test("a version 1.3 save loads with weather added and nothing lost", () => {
 });
 test("a long time away runs through many days of weather quickly", () => {
   const { s, t } = withPet("Cocoa", 9); const t0 = Date.now(); G.tick(s, t + 3 * 24 * HOUR); assert.ok(Date.now() - t0 < 3000);
+});
+
+// ---- v4 ----
+test("each weather's tokens unlock only that weather's items, at 2, 4 and 6", () => {
+  const { s, t } = withPet("Cocoa"); const ev = [];
+  W.addTokens(s, 2, "snow"); W.unlockCheck(s, t, ev);
+  assert.ok(s.items.owned.blanket && !s.items.owned.fan && !s.items.owned.windbreak && !s.items.owned.cocoa);
+  W.addTokens(s, 2, "snow"); W.unlockCheck(s, t, ev); assert.ok(s.items.owned.bun && !s.items.owned.scarf);
+  W.addTokens(s, 2, "snow"); W.unlockCheck(s, t, ev); assert.ok(s.items.owned.scarf);
+  assert.deepStrictEqual(W.unlockNeed("parasol"), { w: "heat", need: 6 });
+  assert.deepStrictEqual(W.unlockNeed("shelter"), { w: "rain", need: 4 });
+});
+test("unlocking never spends tokens", () => {
+  const { s, t } = withPet("Cocoa"); const tok = s.items.tokens; W.addTokens(s, 6, "heat"); W.unlockCheck(s, t, []);
+  assert.strictEqual(s.items.tokens, tok + 6); assert.ok(s.items.owned.parasol);
+});
+test("a v3 save keeps its unlocked items and gets weather counts", () => {
+  const { s, t } = withPet("Cocoa"); delete s.items.earnedBy; s.items.owned.shavedice = "x"; s.items.helped = { snow: 3 };
+  assert.strictEqual(W.earnedBy(s, "heat"), 4); assert.strictEqual(W.earnedBy(s, "snow"), 3);
+  W.unlockCheck(s, t, []); assert.ok(s.items.owned.shavedice && s.items.owned.fan && s.items.owned.blanket);
+});
+test("plant pets love rain and rest in the snow", () => {
+  assert.ok(W.feel("Budlet", "rain") > 0); assert.ok(W.feel("Budlet", "heat") < 0);
+  assert.strictEqual(W.reaction("Budlet", "snow"), "rest");
 });
 console.log(`\n${passed} passed`);

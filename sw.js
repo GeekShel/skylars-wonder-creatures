@@ -1,12 +1,12 @@
 /* Skylar's Wonder Creatures: lets the game open offline and be installed as an app.
    It always tries the internet first, so new versions show up straight away,
    and falls back to the saved copy when offline. */
-const CACHE = "swc-3.0.0";
+const CACHE = "swc-4.0.0";
 // the weather rules, so the app can give a heads-up while closed
 try { importScripts("js/pets.js", "js/weather.js"); } catch (err) { /* not available */ }
 const FILES = [
   "./", "index.html", "style.css", "icon.svg", "manifest.webmanifest",
-  "js/pets.js", "js/ults.js", "js/looks.js", "js/weather.js", "js/engine.js", "js/audio.js", "js/game.js",
+  "js/pets.js", "js/ults.js", "js/looks.js", "js/weather.js", "js/engine.js", "js/audio.js", "js/acts.js", "js/game.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png",
   "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"
 ];

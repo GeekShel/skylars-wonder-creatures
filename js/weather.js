@@ -14,7 +14,8 @@
   const FEEL = {
     fire: { heat: 2, rain: -2, snow: -1, wind: 0 },
     ice: { heat: -2, rain: 1, snow: 2, wind: 0 },
-    spark: { heat: 0, rain: -1, snow: -1, wind: 2 }
+    spark: { heat: 0, rain: -1, snow: -1, wind: 2 },
+    leaf: { heat: -2, rain: 2, snow: -1, wind: 0 } // plants: rain is their favourite, heat wilts them, snow makes them sleepy
   };
   // Every weather nudges the everyday meters (points per hour), for every pet.
   const BASE = {
@@ -48,8 +49,16 @@
     starblanket: { w: "snow", kind: "main", name: "Starry blanket", special: "meteor" }
   };
   const START_ITEM = "umbrella";
-  // The order items unlock with tokens, and what each costs.
-  const UNLOCKS = [["fan", 3], ["blanket", 3], ["windbreak", 3], ["cocoa", 4], ["shavedice", 4], ["bun", 4], ["hat", 4], ["shelter", 5], ["parasol", 5], ["scarf", 5], ["burrow", 5]];
+  // v4: each weather's items unlock only from that weather's own tokens (tokens are not used up).
+  // [item, tokens of that weather needed]. The umbrella is free from the start.
+  const UNLOCKS = {
+    heat: [["fan", 2], ["shavedice", 4], ["parasol", 6]],
+    snow: [["blanket", 2], ["bun", 4], ["scarf", 6]],
+    wind: [["windbreak", 2], ["hat", 4], ["burrow", 6]],
+    rain: [["cocoa", 2], ["shelter", 4]]
+  };
+  // v3 order and costs, only used to read old saves
+  const OLD_UNLOCKS = [["fan", 3], ["blanket", 3], ["windbreak", 3], ["cocoa", 4], ["shavedice", 4], ["bun", 4], ["hat", 4], ["shelter", 5], ["parasol", 5], ["scarf", 5], ["burrow", 5]];
 
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -148,6 +157,7 @@
     if (fam === "ice" && type === "snow") return "snowman";
     if (fam === "ice" && type === "heat") return "droop";
     if (fam === "spark" && type === "wind") return "windride";
+    if (fam === "leaf" && type === "snow") return "rest"; // winter rest: curls up sleepy
     if (type === "rain") return "huddle";
     if (type === "snow") return f < 0 ? "shiver" : "play";
     if (type === "heat") return f < 0 ? "droop" : "play";
@@ -172,6 +182,7 @@
     if (!state.items) state.items = { owned: {}, tokens: 0, unlocked: 0, helped: {} };
     if (!state.items.owned[START_ITEM]) state.items.owned[START_ITEM] = new Date().toISOString();
     if (!state.album) state.album = [];
+    if (!state.items.earnedBy) migrateEarnedBy(state.items);
     return state.wx;
   }
 
@@ -206,6 +217,7 @@
       res.wrong = true; res.msg = `The ${it.name.toLowerCase()} doesn't help in ${NAME[e.type].toLowerCase()}. ${p.id} is upset.`;
       return res;
     }
+    if (feel(p.id, e.type) > 0) { res.msg = `${p.id} loves ${{ rain: "the rain", heat: "the heat", snow: "the snow", wind: "the wind" }[e.type]} and doesn't need the ${it.name.toLowerCase()}.`; return res; }
     if (p.cover.items.includes(key)) { res.msg = "It already has that."; return res; }
     p.cover.items.push(key);
     if (!state.items.owned[key]) p.cover.borrowed.push(key);
@@ -282,8 +294,8 @@
     if (!cur.rare && p.id && p.cover && p.cover.id === cur.id && feel(p.id, cur.type) < 0) {
       const c = coverOf(state, cur);
       if (c.done) {
-        out.tokens = (c.borrowed ? 1 : 2) + (p.meters && p.meters.happy >= 50 ? 1 : 0);
-        addTokens(state, out.tokens);
+        out.tokens = 1; // v4: one token per weather, counted for that weather's own shelf
+        addTokens(state, out.tokens, cur.type);
       }
     }
     if (cur.rare) { // rare events can leave a special item behind
@@ -295,34 +307,54 @@
     ev.push(out);
     unlockCheck(state, t, ev);
   }
-  // v3: weather items unlock as tokens are earned, without using them up,
-  // so tokens can also be spent on outfits. Old saves count what was already spent as earned.
+  // Tokens: weather tokens count toward that weather's shelf and can be spent on outfits.
+  // Bonus tokens (new cards, evolving, rare care) can only be spent on outfits.
   function earnedOf(state) {
     const it = state.items;
-    if (typeof it.earned !== "number") {
+    if (typeof it.earned !== "number") { // v2 saves: count what was spent unlocking items as earned
       let spent = 0;
-      for (const [k, cost] of UNLOCKS) if (it.owned[k]) spent += cost;
+      for (const [k, cost] of OLD_UNLOCKS) if (it.owned[k]) spent += cost;
       it.earned = (it.tokens || 0) + spent;
     }
     return it.earned;
   }
-  function addTokens(state, n) { earnedOf(state); state.items.tokens += n; state.items.earned += n; }
-  function nextUnlock(state) {
-    let at = 0;
-    for (const [k, cost] of UNLOCKS) { at += cost; if (!state.items.owned[k]) return { key: k, cost, at }; }
+  // tokens earned from each weather. Old saves: at least what their unlocked items need, or how often they helped in it.
+  function migrateEarnedBy(it) {
+    it.earnedBy = {};
+    for (const w of TYPES) {
+      let n = (it.helped && it.helped[w]) || 0;
+      for (const [k, need] of UNLOCKS[w]) if (it.owned[k]) n = Math.max(n, need);
+      it.earnedBy[w] = n;
+    }
+  }
+  function earnedBy(state, type) {
+    ensureWx(state);
+    return type ? state.items.earnedBy[type] || 0 : state.items.earnedBy;
+  }
+  // type: the weather it came from ("all" for test tools), or none for a bonus token
+  function addTokens(state, n, type) {
+    earnedOf(state); earnedBy(state);
+    state.items.tokens += n; state.items.earned += n;
+    if (type === "all") for (const w of TYPES) state.items.earnedBy[w] += n;
+    else if (type && state.items.earnedBy[type] !== undefined) state.items.earnedBy[type] += n;
+  }
+  function addBonus(state, n) { ensureWx(state); earnedOf(state); state.items.tokens += n; }
+  // the next item still locked on this weather's shelf
+  function nextUnlock(state, type) {
+    for (const [k, need] of UNLOCKS[type] || []) if (!state.items.owned[k]) return { key: k, need, have: earnedBy(state, type) };
     return null;
   }
   function unlockCheck(state, t, ev) {
-    const earned = earnedOf(state);
-    let at = 0;
-    for (const [k, cost] of UNLOCKS) {
-      at += cost;
-      if (state.items.owned[k]) continue;
-      if (earned < at) break;
-      state.items.owned[k] = new Date(t).toISOString();
-      ev.push({ type: "itemUnlocked", key: k });
+    for (const w of TYPES) {
+      const have = earnedBy(state, w);
+      for (const [k, need] of UNLOCKS[w]) {
+        if (state.items.owned[k] || have < need) continue;
+        state.items.owned[k] = new Date(t).toISOString();
+        ev.push({ type: "itemUnlocked", key: k });
+      }
     }
   }
+  function unlockNeed(key) { for (const w of TYPES) for (const [k, need] of UNLOCKS[w]) if (k === key) return { w, need }; return null; }
 
   // Make a weather happen now (test tools).
   function force(state, type, t, minutes) {
@@ -341,7 +373,7 @@
     return { mood: plan.mood, lines, magic: rare ? (rare.type === "rainbow" ? "the afternoon" : "tonight") : null };
   }
 
-  const api = { TYPES, RARE, NAME, ICON, FEEL, BASE, ITEMS, UNLOCKS, START_ITEM, PERSONA_TEXT, hash, rng, dayPlan, dayKey, weatherAt, nextEvent, earnedOf, addTokens, persona, feel, reaction, needs, coverOf, giveItem,
+  const api = { TYPES, RARE, NAME, ICON, FEEL, BASE, ITEMS, UNLOCKS, START_ITEM, PERSONA_TEXT, hash, rng, dayPlan, dayKey, weatherAt, nextEvent, earnedOf, earnedBy, addTokens, addBonus, unlockNeed, persona, feel, reaction, needs, coverOf, giveItem,
     step, ensureWx, force, clearForced, nextUnlock, unlockCheck, forecastText, _setRandom(f) { rnd = f; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_WEATHER = api;

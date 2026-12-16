@@ -58,9 +58,9 @@ test("habits change how fast meters drop and how often it poops", () => {
   const t = Date.now(); const s = G.newGame(t); Object.assign(s.pet, { stage: "champ", id: poopy, family: P.PETS[poopy].family }); s.pet.meters.hunger = 40;
   G.act(s, "feedMeat", {}, t + 1000); assert.ok(s.pet.poopAt, "poops after one meal");
 });
-test("all 39 pets exist with unique names", () => {
-  assert.strictEqual(P.ORDER.length, 39);
-  assert.strictEqual(new Set(P.ORDER).size, 39);
+test("all 52 pets exist with unique names", () => {
+  assert.strictEqual(P.ORDER.length, 52);
+  assert.strictEqual(new Set(P.ORDER).size, 52);
   for (const id of P.ORDER) assert.ok(P.petSVG(id).startsWith("<svg"));
 });
 test("warm baths hatch Toasty", () => { const { s } = hatchWith("eggWarm", { long: true }); assert.strictEqual(s.pet.id, "Toasty"); assert.ok(s.collection.Toasty); });
@@ -70,7 +70,7 @@ test("egg does not hatch before a minute", () => {
   const t = Date.now(); const s = G.newGame(t); G.tick(s, t + 50000); assert.strictEqual(s.pet.stage, "egg");
   G.tick(s, t + 61000); assert.strictEqual(s.pet.stage, "rookie");
 });
-test("hatch event comes before its card", () => { const { ev } = hatchWith("eggWarm", {}); assert.deepStrictEqual(ev.map(e => e.type), ["hatch", "card"]); });
+test("hatch event comes before its card", () => { const { ev } = hatchWith("eggWarm", {}); assert.deepStrictEqual(ev.map(e => e.type).filter(k => k !== "bonus"), ["hatch", "card"]); });
 
 const expected = {};
 for (const fam of ["fire", "ice", "spark"]) for (const c of P.PETS[P.ROOKIE_OF[fam]].children) expected[fam + ":" + P.PETS[c].branch] = c;
@@ -182,4 +182,43 @@ test("away for a night: hungry but not sick", () => {
   G.tick(s, t + 9 * HOUR); assert.ok(!s.pet.sick || s.pet.sick.kind === "cold"); assert.ok(s.pet.meters.hunger < 50 && s.pet.meters.hunger > 0);
 });
 for (const k of ["rookie","champ"]) { const xs = times.filter(x => x[0] === k).map(x => x[2]); if (xs.length) console.log(k, "minutes min/avg/max", Math.min(...xs), (xs.reduce((a,b)=>a+b,0)/xs.length).toFixed(1), Math.max(...xs)); }
+
+// ---- v4 ----
+test("sunbathing hatches Budlet, the plant rookie", () => { const { s } = hatchWith("eggSun", { long: true }); assert.strictEqual(s.pet.id, "Budlet"); assert.strictEqual(P.PETS.Budlet.family, "leaf"); });
+test("tapping the egg only wobbles it and steers nothing", () => {
+  const t = Date.now(); const s = G.newGame(t); const before = JSON.stringify(s.pet.eggScores);
+  const r = G.act(s, "eggTap", {}, t + 1000); assert.ok(r.ok); assert.strictEqual(JSON.stringify(s.pet.eggScores), before);
+});
+test("an egg with no buttons pressed hatches into any of the 4 families", () => {
+  const fams = new Set();
+  for (let i = 0; i < 80; i++) { const t = Date.UTC(2026, 11, 15, 2, 0, i); const s = G.newGame(t); G.tick(s, t + 61000); fams.add(P.PETS[s.pet.id].family); }
+  assert.deepStrictEqual([...fams].sort(), ["fire", "ice", "leaf", "spark"]);
+});
+test("a new card gives 2 tokens and growing up gives 1", () => {
+  let { s, t, ev } = hatchWith("eggWarm", { long: true });
+  const b = ev.find(e => e.type === "bonus"); assert.ok(b && b.n === 2 && b.why === "card");
+  assert.strictEqual(s.items.tokens, 2);
+  const tok = s.items.tokens; t = raise(s, t, "playful", "mixed", "champ");
+  assert.strictEqual(s.pet.stage, "champ");
+  assert.strictEqual(s.items.tokens - tok >= 3, true, "evolve 1 + new card 2: " + (s.items.tokens - tok));
+});
+test("bonus tokens don't count toward weather shelves", () => {
+  const { s } = hatchWith("eggWarm", {}); const W = require("../js/weather.js"); for (const w of ["heat", "rain", "snow", "wind"]) assert.strictEqual(W.earnedBy(s, w), 0);
+});
+test("care tokens are very rare: at most 1 a day", () => {
+  const t0 = Date.UTC(2026, 11, 15, 2, 0, 0); const s = G.newGame(t0); Object.assign(s.pet, { stage: "champ", id: "Blazy", family: "fire" });
+  const keep = G.CFG.rng; G.CFG.rng = () => 0; // always lucky
+  const tok = s.items.tokens; for (let i = 0; i < 20; i++) G.act(s, "pet", {}, t0 + i * 60000);
+  assert.strictEqual(s.items.tokens - tok, 1);
+  G.act(s, "pet", {}, t0 + 26 * HOUR); assert.strictEqual(s.items.tokens - tok, 2);
+  G.CFG.rng = keep; assert.ok(G.BONUS.CARE_CHANCE <= 1 / 100);
+});
+test("plant champions grow into plant ultimates", () => {
+  const champs = P.PETS.Budlet.children; assert.strictEqual(champs.length, 3);
+  for (const c of champs) { assert.strictEqual(P.PETS[c].family, "leaf"); assert.strictEqual(P.PETS[c].children.length, 3); }
+});
+test("an old save without plant egg scores still loads", () => {
+  const t = Date.now(); const s = G.newGame(t); delete s.pet.eggScores.leaf;
+  const s2 = G.load(JSON.stringify(s), t); assert.strictEqual(s2.pet.eggScores.leaf, 0);
+});
 console.log(`\n${passed} passed`);

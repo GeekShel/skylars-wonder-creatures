@@ -1,6 +1,6 @@
 :root {
   --cream: #FFF6E8; --ink: #3a2a2a; --soft: #8a6a5a; --card: #ffffff;
-  --fire: #FBB27E; --ice: #A9DBF7; --spark: #FBE27C;
+  --fire: #FBB27E; --ice: #A9DBF7; --spark: #FBE27C; --leaf: #9ED98A;
   --good: #6cc070; --warn: #f2b134; --bad: #e86a6a; --accent: #b08cf0;
   --radius: 18px;
 }
@@ -139,7 +139,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card .pet-svg { width: 100%; aspect-ratio: 1; }
 .card .c-name { font-weight: 800; font-size: .82rem; }
 .card .c-meta { font-size: .66rem; color: var(--soft); }
-.card.fire { background: linear-gradient(#fff, #fff3e8); } .card.ice { background: linear-gradient(#fff, #eef8ff); } .card.spark { background: linear-gradient(#fff, #fffbe6); }
+.card.fire { background: linear-gradient(#fff, #fff3e8); } .card.ice { background: linear-gradient(#fff, #eef8ff); } .card.spark { background: linear-gradient(#fff, #fffbe6); } .card.leaf { background: linear-gradient(#fff, #eefbe6); }
 .card.locked .pet-svg { filter: brightness(0); opacity: .28; }
 .card.locked { position: relative; }
 .card .lock { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; }
@@ -221,6 +221,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .weather i { position: absolute; display: block; font-style: normal; }
 .weather.fire i { bottom: -6px; width: 5px; height: 5px; border-radius: 50%; background: #FF9A4D; box-shadow: 0 0 6px #FFB000; animation: ember linear infinite; }
 .weather.ice i { top: -8px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #9cc9e3; animation: snow linear infinite; }
+.weather.leaf i { top: -10px; width: 9px; height: 6px; border-radius: 0 80% 0 80%; background: #7FCB6B; box-shadow: inset -1px -1px 0 #5DB85A; animation: leafFall linear infinite; }
 .weather.spark i { width: 6px; height: 6px; background: #FFE45C; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: twinkle ease-in-out infinite; }
 .scene-bg .smoke { animation: smoke 4s ease-in-out infinite; }
 .scene-bg .steam { animation: smoke 3s ease-in-out infinite; }
@@ -303,6 +304,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes sweat { 0% { transform: translateY(0); opacity: 1; } 80% { transform: translateY(6px); opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
 @keyframes sheetUp { from { transform: translate(-50%, 40px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 @keyframes ember { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(20px, -340px); opacity: 0; } }
+@keyframes leafFall { 0% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(16px, 90px) rotate(90deg); } 50% { transform: translate(-6px, 180px) rotate(200deg); } 75% { transform: translate(14px, 265px) rotate(290deg); } 100% { transform: translate(0, 350px) rotate(380deg); } }
 @keyframes snow { 0% { transform: translate(0, 0); } 50% { transform: translate(12px, 170px); } 100% { transform: translate(-6px, 350px); } }
 @keyframes smoke { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-6px); opacity: .9; } }
 @keyframes bolt { 0%,88% { opacity: 0; } 90%,94% { opacity: 1; } 92% { opacity: .2; } 96%,100% { opacity: 0; } }
@@ -410,7 +412,9 @@ html.wide #credit { grid-area: credit; }
 .pet.wx-sway .pet-svg { animation: wiggle 1.6s ease-in-out infinite; }
 .pet.wx-snug .pet-svg { animation: breathe 3s ease-in-out infinite; }
 .pet.wx-sky .pet-svg { animation: lookUp 2.6s ease-in-out infinite; }
-.pet.flip.wx-shiver .pet-svg, .pet.flip.wx-huddle .pet-svg, .pet.flip.wx-droop .pet-svg, .pet.flip.wx-windride .pet-svg, .pet.flip.wx-snowman .pet-svg, .pet.flip.wx-splash .pet-svg, .pet.flip.wx-chase .pet-svg, .pet.flip.wx-hide .pet-svg, .pet.flip.wx-sway .pet-svg, .pet.flip.wx-snug .pet-svg, .pet.flip.wx-sky .pet-svg { scale: -1 1; }
+.pet.wx-rest .pet-svg { animation: breathe 3.4s ease-in-out infinite; filter: saturate(.8) brightness(.97); }
+.pet.wx-rest .eye { display: none; } .pet.wx-rest .eyec { display: inline; }
+.pet.flip.wx-shiver .pet-svg, .pet.flip.wx-huddle .pet-svg, .pet.flip.wx-droop .pet-svg, .pet.flip.wx-windride .pet-svg, .pet.flip.wx-snowman .pet-svg, .pet.flip.wx-splash .pet-svg, .pet.flip.wx-chase .pet-svg, .pet.flip.wx-hide .pet-svg, .pet.flip.wx-sway .pet-svg, .pet.flip.wx-snug .pet-svg, .pet.flip.wx-sky .pet-svg, .pet.flip.wx-rest .pet-svg { scale: -1 1; }
 .meter.health .bar-fill { background: #e86a9a; }
 .meter.health { grid-column: 1 / -1; }
 
@@ -605,3 +609,16 @@ html.theme-td .weather.fire i { background: radial-gradient(circle at 35% 35%, #
 html.theme-td .weather.ice i, html.theme-td .wx .flake { background: radial-gradient(circle at 35% 35%, #fff, #CFE6FF); box-shadow: 0 2px 4px #6a8eb066; }
 html.theme-td .wx .drop { background: linear-gradient(transparent, #EAF4FF, #9FC6EE); width: 3px; }
 html.theme-td .outfit-item.worn { box-shadow: 0 0 0 3px #3f8f6b, 0 6px 14px #6a4e9a26; }
+
+/* v4: per-pet action animations (styles come from js/acts.js) */
+.act-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.act-layer .aprop { position: absolute; }
+.act-layer .aprop svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.act-layer .aprop.berry, .act-layer .aprop.meat { width: 20%; aspect-ratio: 1; left: -4%; bottom: 1%; }
+.act-layer .aprop.ball { width: 17%; aspect-ratio: 1; right: -5%; bottom: 1%; }
+.act-layer .aprop.brush { width: 32%; aspect-ratio: 1; left: 61%; top: 9%; }
+.act-layer .aprop.hand { width: 29%; aspect-ratio: 1; left: 35%; top: -7%; font-size: 0; }
+.act-layer .aprop.hand::before { content: "🤚"; font-size: min(12vw, 64px); line-height: 1; display: block; text-align: center; }
+.act-layer .aprop.spoon { width: 26%; aspect-ratio: 1; left: -8%; top: 41%; font-size: 0; }
+.act-layer .aprop.spoon::before { content: "🥄"; font-size: min(10vw, 52px); line-height: 1; display: block; text-align: center; }
+.act-layer .aprop.bush { width: 84%; aspect-ratio: 3.2; left: 8%; bottom: 0; }

@@ -1,13 +1,14 @@
 /* Skylar's Wonder Creatures: pet data and drawings.
-   All 39 creatures are original. Drawings follow the agreed "v3" look:
+   All 52 creatures are original. Drawings follow the agreed "v3" look:
    tiny round rookies, head-and-body champions, big standing ultimates. */
 (function (root) {
   "use strict";
 
   // Soft main colour per family (set by the rookie for the whole line)
-  const SOFT = { fire: "#FBB27E", ice: "#A9DBF7", spark: "#FBE27C" };
-  const FAMILY_NAME = { fire: "Fire", ice: "Ice", spark: "Spark" };
-  const FAMILY_DESC = { fire: "warm orange", ice: "sky blue", spark: "sunny yellow" };
+  const SOFT = { fire: "#FBB27E", ice: "#A9DBF7", spark: "#FBE27C", leaf: "#9ED98A" };
+  const FAMILY_NAME = { fire: "Fire", ice: "Ice", spark: "Spark", leaf: "Plant" };
+  const FAMILY_DESC = { fire: "warm orange", ice: "sky blue", spark: "sunny yellow", leaf: "leaf green" };
+  const FAMILIES = ["fire", "ice", "spark", "leaf"];
 
   // name, branch, features, accent, children
   const TREE = {
@@ -61,13 +62,32 @@
           ["Jolt", "rogue", ["alien", "oneeye"], "#2E3A6E", "One-eyed alien with a spark antenna"],
           ["Glowy", "mystic", ["jelly"], "#FFF3A0", "Floating jelly alien"]]]
       ]
+    },
+    // v4: the plant family. Ultimates have their own drawings in ults.js; rookie and champions get leafy extras there too.
+    leaf: {
+      rookie: ["Budlet", [], "#FFE07A"],
+      champs: [
+        ["Cloverhop", "playful", ["bunears", "tail"], "#FFB8D4", [
+          ["Sunroar", "noble", ["lion"], "#9ED98A", "Sunflower lion cub with a golden petal mane"],
+          ["Snapdrake", "rogue", ["dragon"], "#9ED98A", "Little flytrap dragon with leafy wings"],
+          ["Fernwhisp", "mystic", ["sprite"], "#9ED98A", "Floating fern fairy with mint wings"]]],
+        ["Mosswump", "hearty", ["bearears", "patches"], "#5DB85A", [
+          ["Oakshell", "noble", ["tortoise"], "#9ED98A", "Giant tortoise carrying a blossom tree"],
+          ["Prickle Rex", "rogue", ["dino"], "#9ED98A", "Cactus dino with a crimson flower"],
+          ["Mooncap", "mystic", ["floaty"], "#9ED98A", "Glowing mushroom spirit that drifts at night"]]],
+        ["Petalpuff", "gentle", ["roundears", "belly"], "#FFF4D6", [
+          ["Blossomane", "noble", ["unicorn"], "#9ED98A", "Blossom unicorn with a mane of blue flowers"],
+          ["Ivyfang", "rogue", ["fox"], "#9ED98A", "Sly ivy fox with a leafy mask"],
+          ["Lilyloom", "mystic", ["floaty"], "#9ED98A", "Water-lily fawn on a floating lily pad"]]]
+      ]
     }
   };
 
   const ROOKIE_DESC = {
     Toasty: "A warm little blob with a flickering flame tail",
     Snowbun: "A soft snowy bun with long floppy ears",
-    Zippy: "A fizzy little blob with sparks on its back"
+    Zippy: "A fizzy little blob with sparks on its back",
+    Budlet: "A round little bud with a two-leaf sprout on top"
   };
   const CHAMP_DESC = {
     Blazy: "Sporty fox pup with a sunny yellow mane",
@@ -78,13 +98,16 @@
     Snowglobe: "Soft little bear with clear bubble ears",
     Fizzwing: "Zippy flyer with lime wings",
     Bumblebolt: "Buzzy flyer with black bee stripes",
-    Glimmer: "Calm little cub with a pale glow"
+    Glimmer: "Calm little cub with a pale glow",
+    Cloverhop: "Bouncy bunny with clover leaves and a pink blossom tail",
+    Mosswump: "Chubby moss cub with a tiny mushroom hat",
+    Petalpuff: "Soft puff with a ring of pink petals"
   };
 
-  // Build a flat list of all 39 pets
+  // Build a flat list of all 52 pets
   const PETS = {};
   const ORDER = [];
-  for (const fam of ["fire", "ice", "spark"]) {
+  for (const fam of FAMILIES) {
     const t = TREE[fam];
     const [rn, rf, racc] = t.rookie;
     PETS[rn] = { id: rn, family: fam, stage: "rookie", branch: "rookie", feats: rf, acc: racc, desc: ROOKIE_DESC[rn], parent: null, children: [] };
@@ -95,7 +118,7 @@
       ORDER.push(cn);
     }
   }
-  for (const fam of ["fire", "ice", "spark"]) {
+  for (const fam of FAMILIES) {
     for (const [cn, , cf, , ults] of TREE[fam].champs) {
       for (const [un, ubr, uf, uacc, udesc] of ults) {
         const keep = cf.filter(f => ["patches", "stripes", "swirl", "belly", "whiteback", "glow"].includes(f));
@@ -105,13 +128,13 @@
       }
     }
   }
-  const ROOKIE_OF = { fire: "Toasty", ice: "Snowbun", spark: "Zippy" };
+  const ROOKIE_OF = { fire: "Toasty", ice: "Snowbun", spark: "Zippy", leaf: "Budlet" };
 
   // Hints shown on locked collector's cards
   function hintFor(id) {
     const p = PETS[id];
     if (p.stage === "rookie") {
-      return { fire: "Hatches from an egg given warm baths", ice: "Hatches from an egg given cold baths", spark: "Hatches from an egg that was shaken a lot" }[p.family];
+      return { fire: "Hatches from an egg given warm baths", ice: "Hatches from an egg given cold baths", spark: "Hatches from an egg that was shaken a lot", leaf: "Hatches from an egg given lots of sunbathing" }[p.family];
     }
     if (p.stage === "champ") {
       const how = { playful: "loves play, fetch and berries", hearty: "loves meat meals and being kept clean", gentle: "needs gentle care: petting, grooming and naps" }[p.branch];
@@ -298,6 +321,7 @@
       <circle cx="-12" cy="-8" r="5" fill="${SOFT.fire}"/><circle cx="10" cy="-18" r="4" fill="${SOFT.ice}"/>
       <circle cx="14" cy="10" r="6" fill="${SOFT.spark}"/><circle cx="-14" cy="22" r="4" fill="${SOFT.ice}"/>
       <circle cx="2" cy="26" r="3.5" fill="${SOFT.fire}"/><circle cx="-2" cy="4" r="3" fill="${SOFT.spark}"/>
+      <circle cx="-20" cy="8" r="4" fill="${SOFT.leaf}"/><circle cx="18" cy="-4" r="3" fill="${SOFT.leaf}"/><circle cx="12" cy="26" r="3.5" fill="${SOFT.leaf}"/>
       <ellipse cx="-12" cy="-20" rx="5" ry="9" fill="#fff" fill-opacity="0.7" transform="rotate(20 -12 -20)"/>
       ${cracks}</svg>`;
   }
@@ -315,7 +339,7 @@
     playful: ["lively", "speedy", "bouncy", "hungry"], hearty: ["hungry", "poopy", "messy", "slow"], gentle: ["sleepy", "tidy", "calm", "nibbler"],
     noble: ["tidy", "easy", "regular", "calm"], rogue: ["hungry", "messy", "poopy", "speedy"], mystic: ["sleepy", "nibbler", "slow", "clingy"]
   };
-  const FAMILY_TRAIT = { fire: ["hungry", "bouncy", "lively"], ice: ["calm", "nibbler", "tidy"], spark: ["speedy", "lively", "bouncy"] };
+  const FAMILY_TRAIT = { fire: ["hungry", "bouncy", "lively"], ice: ["calm", "nibbler", "tidy"], spark: ["speedy", "lively", "bouncy"], leaf: ["calm", "sleepy", "clingy"] };
   const OPPOSITE = { hungry: "nibbler", nibbler: "hungry", sleepy: "lively", lively: "sleepy", messy: "tidy", tidy: "messy", clingy: "easy", easy: "clingy", poopy: "regular", regular: "poopy", speedy: "slow", slow: "speedy", bouncy: "calm", calm: "bouncy" };
   function traitsFor(id) {
     const p = PETS[id];
@@ -344,7 +368,7 @@
     return t;
   }
 
-  const api = { SOFT, FAMILY_NAME, FAMILY_DESC, PETS, ORDER, ROOKIE_OF, hintFor, petSVG, eggSVG, critter, traitsFor, TRAIT_TEXT };
+  const api = { FAMILIES, SOFT, FAMILY_NAME, FAMILY_DESC, PETS, ORDER, ROOKIE_OF, hintFor, petSVG, eggSVG, critter, traitsFor, TRAIT_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_PETS = api;
 })(typeof window !== "undefined" ? window : globalThis);

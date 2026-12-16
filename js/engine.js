@@ -40,7 +40,7 @@
   function newPet(now, note) {
     return {
       stage: "egg", id: null, family: null,
-      eggStart: now, eggScores: { warm: 0, cool: 0, spark: 0 },
+      eggStart: now, eggScores: { warm: 0, cool: 0, spark: 0, leaf: 0 },
       note: note || EGG_NOTES[Math.floor(CFG.rng() * EGG_NOTES.length)],
       meters: { hunger: 80, happy: 80, hygiene: 90, energy: 80 },
       growth: 0,
@@ -74,23 +74,33 @@
     s.pet = Object.assign(newPet(s.pet.eggStart || now), s.pet);
     if (!s.lastTick) s.lastTick = now;
     if (typeof s.pet.health !== "number") s.pet.health = 100;
+    if (s.pet.eggScores && typeof s.pet.eggScores.leaf !== "number") s.pet.eggScores.leaf = 0;
     if (s.seenVersion === undefined) s.seenVersion = s.introSeen ? "1" : null;
     if (W) W.ensureWx(s);
     return s;
   }
 
+  // v4 bonus tokens (only for outfits): a new collector's card, evolving, and now and then from care
+  const BONUS = { card: 2, evolve: 1, care: 1, CARE_CHANCE: 1 / 150 };
+  function bonus(state, n, why, ev) {
+    if (!W || !W.addBonus) return;
+    W.addBonus(state, n);
+    if (ev) ev.push({ type: "bonus", n, why });
+  }
   function collect(state, id, now, ev) {
     if (!state.collection[id]) {
       state.collection[id] = new Date(now).toISOString();
-      if (ev) ev.push({ type: "card", id });
+      if (ev) { ev.push({ type: "card", id }); bonus(state, BONUS.card, "card", ev); }
     }
   }
 
   // ---------- Egg ----------
   function hatch(state, now, ev) {
     const p = state.pet, sc = p.eggScores;
-    const top = Math.max(sc.warm, sc.cool, sc.spark);
-    const leaders = [["warm", "fire"], ["cool", "ice"], ["spark", "spark"]].filter(([k]) => sc[k] === top).map(x => x[1]);
+    // the most-used egg care decides the family; nothing done (or a tie) is a random pick among the leaders
+    const keys = [["warm", "fire"], ["cool", "ice"], ["spark", "spark"], ["leaf", "leaf"]];
+    const top = Math.max(...keys.map(([k]) => sc[k] || 0));
+    const leaders = keys.filter(([k]) => (sc[k] || 0) === top).map(x => x[1]);
     const fam = leaders[Math.floor(CFG.rng() * leaders.length)];
     p.stage = "rookie"; p.family = fam; p.id = P.ROOKIE_OF[fam];
     p.born = now; p.lastCare = now; p.growth = 0;
@@ -140,6 +150,7 @@
     p.champ = { berries: 0, meat: 0, mistakes: 0, playCare: 0, heartyCare: 0, gentleCare: 0 };
     if (p.stage === "ult") state.raised = (state.raised || 0) + 1;
     ev.push({ type: "evolve", from, id: next });
+    bonus(state, BONUS.evolve, "evolve", ev);
     collect(state, next, now, ev);
   }
 
@@ -282,11 +293,12 @@
 
     if (p.stage === "egg") {
       const sc = p.eggScores;
-      if (action === "eggPet") { sc.warm += 1; sc.cool += 1; res.msg = "The egg wobbles happily."; }
+      if (action === "eggTap" || action === "eggPet") { res.msg = "The egg wobbles happily."; } // v4: just a wobble, steers nothing
+      else if (action === "eggSun") { sc.leaf = (sc.leaf || 0) + (opt.long ? 3 : 2); res.msg = opt.long ? "A long sunbath. The egg glows a soft green." : "A little sunbath. The egg feels warm and green."; }
       else if (action === "eggShake") { sc.spark += opt.hard ? 3 : 1; res.msg = opt.hard ? "You shake the egg hard. It fizzes!" : "A gentle shake. Something tingles inside."; }
       else if (action === "eggWarm") { sc.warm += opt.long ? 3 : 2; res.msg = opt.long ? "A long warm bath. The egg steams cosily." : "A warm bath. The egg steams."; }
       else if (action === "eggCold") { sc.cool += opt.long ? 3 : 2; res.msg = opt.long ? "A long cool bath. The egg shivers and sparkles." : "A cool bath. The egg shivers."; }
-      else { res.msg = "The egg can only be petted, shaken or bathed."; return res; }
+      else { res.msg = "The egg can only be sunbathed, shaken or bathed."; return res; }
       res.ok = true; return res;
     }
 
@@ -368,6 +380,11 @@
       for (const mm of METERS) if (m[mm] > 0) { p.emptyFlag[mm] = false; p.emptySince[mm] = null; }
       if (!p.sick && !anyEmpty(p) && p.stage !== "ult") { p.growth += pts; res.points = pts; }
     }
+    // very rarely, caring finds a bonus token (at most one a day)
+    if (res.ok && action !== "wake" && W && W.addBonus) {
+      const it = state.items, day = dayKey(now);
+      if (it && it.careDay !== day && CFG.rng() < BONUS.CARE_CHANCE) { it.careDay = day; bonus(state, BONUS.care, "care", res.events); }
+    }
     evolveIfReady(state, now, res.events);
     return res;
   }
@@ -379,7 +396,7 @@
   }
 
   if (W) W._setRandom(() => CFG.rng());
-  const api = { W, albumFrom, CFG, METERS, MIN, HOUR, traits, newGame, load, tick, act, startNewEgg, neglectLevel, ultScores, pickChampion, pickUltimate, EGG_NOTES };
+  const api = { W, albumFrom, CFG, METERS, MIN, HOUR, traits, newGame, load, tick, act, startNewEgg, neglectLevel, ultScores, pickChampion, pickUltimate, EGG_NOTES, BONUS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SWC_ENGINE = api;
 })(typeof window !== "undefined" ? window : globalThis);

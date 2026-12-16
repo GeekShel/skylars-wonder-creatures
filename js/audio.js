@@ -100,6 +100,11 @@
       tone(1760 * depth, t + 0.14, 0.4, "sine", 0.12, dest);
       tone(2637 * depth, t + 0.16, 0.35, "sine", 0.06, dest);
       if (bright) tone(3520 * depth, t + 0.2, 0.3, "sine", 0.05, dest);
+    } else if (family === "leaf") { // soft coo and rustle
+      tone(520 * depth, t, 0.2, gruff ? "triangle" : "sine", 0.22, dest, 660 * depth);
+      tone(660 * depth, t + 0.2, 0.22, "sine", 0.16, dest, 590 * depth);
+      noise(t + 0.08, 0.22, 0.06, "bandpass", 2200);
+      if (bright) tone(1320 * depth, t + 0.16, 0.25, "sine", 0.07, dest);
     } else { // quick chirp and fizz
       tone(800 * depth, t, 0.08, gruff ? "sawtooth" : "square", 0.12, dest, 1600 * depth);
       tone(900 * depth, t + 0.1, 0.08, "square", 0.1, dest, 1900 * depth);
@@ -160,6 +165,7 @@
     fire: { tempo: 118, wave: "triangle", bass: "triangle", melody: [0, 4, 7, 9, 7, 4, 2, 4, 7, 9, 12, 9, 7, 4, 0, null], chords: [-12, -7, -10, -5], drum: true },  // bouncy, warm
     ice: { tempo: 92, wave: "sine", bass: "sine", melody: [12, 7, 3, 7, 12, 15, 14, 10, 7, 10, 14, 12, 10, 7, 3, null], chords: [-9, -14, -11, -16], bell: true }, // music box
     spark: { tempo: 136, wave: "square", bass: "triangle", melody: [0, 7, 12, 7, 4, 11, 16, 11, 2, 9, 14, 9, 5, 12, 17, null], chords: [-12, -8, -10, -7], drum: true, quiet: true }, // fizzy arpeggios
+    leaf: { tempo: 100, wave: "triangle", bass: "sine", melody: [0, 2, 4, 7, 4, 2, 0, null, 5, 4, 2, 4, 7, 9, 7, null], chords: [-12, -7, -5, -10], bell: true }, // breezy garden stroll
     // weather (v2): each has its own feel
     "wx-rain": { tempo: 84, wave: "sine", bass: "sine", melody: [7, null, 5, 3, null, 0, 3, null, 5, null, 7, 10, null, 7, 5, null], chords: [-9, -14, -11, -16], patter: true },          // soft and pattering
     "wx-heat": { tempo: 58, wave: "triangle", bass: "sine", melody: [0, null, null, 2, 4, null, null, 2, 0, null, -3, null, -5, null, null, null], chords: [-12, -10, -15, -12], haze: true }, // slow and lazy
