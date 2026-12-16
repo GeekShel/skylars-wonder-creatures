@@ -13,7 +13,7 @@
   // Test tools: locked behind a password (v4.0.2). Only a slow salted hash of the
   // password lives here, never the password. To set or change it, paste the new
   // hash into TEST_TOOLS_HASH. While it is empty, nothing can unlock the tools.
-  const TEST_TOOLS_HASH = "";
+  const TEST_TOOLS_HASH = "13e5cd52be5e431d09f57e6f1dbe2753f40707e60389e012cb9003860721a6aa";
   const TEST_TOOLS_SALT = "swc-test-tools-v1";
   const TEST_TOOLS_ROUNDS = 600000;
   store.del("swc-test-mode"); // the old Settings switch, no longer used
@@ -162,7 +162,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "4.0.2";
+  const VERSION = "4.0.3";
   const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
