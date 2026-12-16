@@ -10,10 +10,14 @@
     set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* blocked */ } },
     del(k) { try { window.localStorage.removeItem(k); } catch (e) { /* blocked */ } }
   };
-  // Test tools: ?debug=1, #test, or the switch in Settings.
-  let DEBUG = false;
-  try { DEBUG = new URLSearchParams(location.search).has("debug") || location.hash === "#test"; } catch (e) { /* ignore */ }
-  if (store.get("swc-test-mode") === "1") DEBUG = true;
+  // Test tools: locked behind a password (v4.0.2). Only a slow salted hash of the
+  // password lives here, never the password. To set or change it, paste the new
+  // hash into TEST_TOOLS_HASH. While it is empty, nothing can unlock the tools.
+  const TEST_TOOLS_HASH = "";
+  const TEST_TOOLS_SALT = "swc-test-tools-v1";
+  const TEST_TOOLS_ROUNDS = 600000;
+  store.del("swc-test-mode"); // the old Settings switch, no longer used
+  let DEBUG = !!TEST_TOOLS_HASH && store.get("swc-tt") === TEST_TOOLS_HASH;
 
   // Clock (test tools can move time forward)
   let timeOffset = 0;
@@ -800,12 +804,11 @@
       <div class="set-row"><span>Sound</span><button id="sOn" class="btn">${s.on ? "On 🔊" : "Off 🔇"}</button></div>
       <div class="set-row"><label for="sMusic">Music volume</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${s.music}"></div>
       <div class="set-row"><label for="sSfx">Effects volume</label><input id="sSfx" type="range" min="0" max="1" step="0.05" value="${s.sfx}"></div>
-      <div class="set-row"><span>Heads-up before rainbows and meteor showers</span><button id="sNotify" class="btn">${state.notify ? "On 🔔" : "Off"}</button></div>
+      <div class="set-row"><span>Weather heads-up, 5 minutes before (rainbows and meteor showers too)</span><button id="sNotify" class="btn">${state.notify ? "On 🔔" : "Off"}</button></div>
       <p id="sNotifyNote" class="set-note hidden"></p>
       <div class="set-row"><span>Full screen when sideways</span><button id="sFull" class="btn">${store.get("swc-fs") === "0" ? "Off" : "On ⛶"}</button></div>
       <div class="set-row"><span>Today's weather</span><button id="sForecast" class="btn">Forecast</button></div>
       <div class="set-row"><span>Start again with a new egg</span><button id="sEgg" class="btn">New egg</button></div>
-      <div class="set-row"><span>Test tools (skip time, hatch now)</span><button id="sTest" class="btn">${DEBUG ? "On" : "Off"}</button></div>
       <p style="font-size:.85rem;color:#8a6a5a">Skylar's Wonder Creatures is free, with no ads. Your game is saved on this device only. All creatures, pictures, music and sounds are original.</p>
       <div class="btn-row"><button class="btn primary" data-close>Done</button></div>`, null, "settings", true);
     swipeToClose($("overlayBox"));
@@ -828,8 +831,8 @@
       const btn = e.currentTarget, note = document.getElementById("sNotifyNote");
       const r = await setNotify(!state.notify);
       btn.textContent = state.notify ? "On 🔔" : "Off";
-      const msg = { background: "On. You'll get a heads-up about 10 minutes before, while the game is open. As an installed app, you may also get a gentle daily heads-up when it's closed.",
-        open: "On. You'll get a heads-up about 10 minutes before, while the game is open in the background. This device can't send them when the game is closed.",
+      const msg = { background: "On. You'll get a heads-up 5 minutes before each weather while the game is open. When it's fully closed, Chrome may still send a gentle heads-up now and then, but not on time.",
+        open: "On. You'll get a heads-up 5 minutes before each weather while the game is open. This device can't send them when the game is fully closed.",
         denied: "Notifications are blocked for this game in your browser settings. You'll still see a heads-up inside the game.",
         unsupported: "This browser can't show notifications here. You'll still see a heads-up inside the game.", off: "" }[r] || "";
       note.textContent = msg; note.classList.toggle("hidden", !msg);
@@ -838,11 +841,6 @@
     document.getElementById("sOn").addEventListener("click", (e) => { s.on = !s.on; state.soundChosen = true; A.set(s); save(); e.target.textContent = s.on ? "On 🔊" : "Off 🔇"; if (s.on) A.play("sparkle"); render(); });
     document.getElementById("sMusic").addEventListener("input", (e) => { s.music = +e.target.value; A.set(s); save(); });
     document.getElementById("sSfx").addEventListener("input", (e) => { s.sfx = +e.target.value; A.set(s); save(); A.play("pop"); });
-    document.getElementById("sTest").addEventListener("click", (e) => {
-      DEBUG = !DEBUG; store.set("swc-test-mode", DEBUG ? "1" : "0"); e.target.textContent = DEBUG ? "On" : "Off";
-      if (!DEBUG) $("debug").classList.add("hidden");
-      render(); toast(DEBUG ? "Test tools are under the buttons." : "Test tools hidden.");
-    });
     document.getElementById("sEgg").addEventListener("click", () => { $("overlay").classList.add("hidden"); overlayOpen = false; navDone(); confirmNewEgg(); });
   }
 
@@ -1233,28 +1231,47 @@
         <li>☂️ Each weather's tokens unlock that weather's items, at 2, 4 and 6 tokens. Items you already have stay yours.</li>
         <li>👕 18 outfits: sunglasses, headphones, backpacks and rain boots, plus knight armour, a magic staff and a star glow for ultimates. Mix pieces on different body spots.</li>
         <li>⭐ The evolution message is now easier to read, in both looks.</li>
+        <li>🔔 A heads-up 5 minutes before each weather, rainbows and meteor showers too. Turn on notifications in ⚙️ Settings.</li>
+        <li>🐾 Your pet now stays in view during rainbows and meteor showers.</li>
       </ul>
       <div class="btn-row"><button class="btn primary" data-close>Let's go!</button></div>`, onDone);
   }
 
-  // ---- heads-up before special events ----
+  // ---- heads-up 5 minutes before every weather, rainbows and meteor showers included (v4.0.2) ----
+  // The weather plan is worked out from the date, so the game knows each start time ahead.
+  // This runs while the game is open, or for a short while after switching away.
+  const HEADS_UP = 5 * G.MIN;
   let headsUpTimer = null;
+  function nextWeatherStart(t) {
+    for (let d = 0; d < 3; d++) for (const e of W.dayPlan(t + d * 24 * G.HOUR).events) if (e.start > t) return e;
+    return null;
+  }
+  function headsUpText(e) {
+    const p = state.pet, who = p && p.id && p.stage !== "egg" && p.stage !== "gone" ? p.id : "";
+    if (e.type === "rainbow") return "🌈 A rainbow is coming in 5 minutes!";
+    if (e.type === "meteor") return "🌠 A meteor shower starts in 5 minutes!";
+    return `${W.ICON[e.type]} ${W.NAME[e.type]} is coming in 5 minutes.${who ? ` Get ${who} ready!` : ""}`;
+  }
   function scheduleHeadsUp() {
     clearTimeout(headsUpTimer);
-    const nxt = W.nextEvent(state, now(), true, 26 * G.HOUR);
-    if (!nxt) return;
-    const wait = nxt.start - 10 * G.MIN - now();
-    if (wait < 0 || wait > 24 * G.HOUR) return;
-    headsUpTimer = setTimeout(() => {
-      const msg = nxt.type === "rainbow" ? "A rainbow is coming to the sanctuary soon! 🌈" : "A meteor shower is coming to the sanctuary soon! 🌠";
-      toast(msg, 5000);
-      if (state.notify) notify(msg);
-    }, wait);
+    const t = now(), e = nextWeatherStart(t);
+    if (!e) { headsUpTimer = setTimeout(scheduleHeadsUp, 30 * G.MIN); return; }
+    const at = e.start - HEADS_UP, key = e.type + "@" + e.start;
+    if (t >= at) {
+      if (state.wx && state.wx.told !== key) {
+        state.wx.told = key; save();
+        const msg = headsUpText(e);
+        toast(msg, 6000);
+        if (state.notify) notify(msg, key);
+      }
+      headsUpTimer = setTimeout(scheduleHeadsUp, Math.max(1000, e.start - t + 1000));
+    } else headsUpTimer = setTimeout(scheduleHeadsUp, Math.min(at - t + 200, 60 * 1000));
   }
-  function notify(body) {
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleHeadsUp(); });
+  function notify(body, tag) {
     try {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
-      const opts = { body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "swc-special" };
+      const opts = { body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "swc-wx-" + (tag || "note") };
       if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification("Skylar's Wonder Creatures", opts)).catch(() => {});
       else new Notification("Skylar's Wonder Creatures", opts);
     } catch (e) { /* not supported here */ }
@@ -1324,7 +1341,7 @@
     placeItems();
   }
 
-  // ---------- Debug tools (open the game with ?debug=1) ----------
+  // ---------- Test tools (7 taps on the version line, then the password) ----------
   function renderDebug() {
     const box = $("debug"); box.classList.remove("hidden");
     if (!box.dataset.built) {
@@ -1337,6 +1354,7 @@
         ["Clear weather", () => { W.clearForced(state, now()); tickNow(); }],
         ["+5 tokens", () => { const ev = []; W.addTokens(state, 5, "all"); W.unlockCheck(state, now(), ev); save(); handleEvents(ev); render(); }],
         ["Unlock all cards", () => { P.ORDER.forEach(id => { if (!state.collection[id]) state.collection[id] = new Date(now()).toISOString(); }); save(); }],
+        ["🔒 Lock", () => { DEBUG = false; store.del("swc-tt"); $("debug").classList.add("hidden"); render(); toast("Test tools locked."); }],
         ["Reset all", (e) => {
           const b = e.currentTarget;
           if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to wipe"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset all"; }, 4000); return; }
@@ -1483,6 +1501,49 @@
 
   // Start
   $("credit").textContent = `Created by ShelGeek · Version ${VERSION}`;
+  // seven quick taps on the version line ask for the test tools password
+  let creditTaps = 0, creditLast = 0;
+  $("credit").addEventListener("click", () => {
+    const t = Date.now();
+    creditTaps = t - creditLast < 1500 ? creditTaps + 1 : 1; creditLast = t;
+    if (creditTaps < 7) return;
+    creditTaps = 0;
+    if (DEBUG) { toast("Test tools are already open."); return; }
+    askTestPassword();
+  });
+  async function testHash(pw) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(TEST_TOOLS_SALT), iterations: TEST_TOOLS_ROUNDS }, key, 256);
+    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  function askTestPassword() {
+    const close = openOverlay(`<h2>🔒 Locked</h2>
+      <form id="ttForm" autocomplete="off"><input id="ttPw" type="password" class="tt-input" aria-label="Password" autocomplete="off"></form>
+      <p id="ttMsg" class="set-note hidden"></p>
+      <div class="btn-row"><button class="btn" data-close>Cancel</button><button id="ttGo" class="btn primary">Open</button></div>`, null, "tt", true);
+    const pw = document.getElementById("ttPw"), msg = document.getElementById("ttMsg"), go = document.getElementById("ttGo");
+    let busy = false;
+    const tryIt = async (ev) => {
+      if (ev) ev.preventDefault();
+      if (busy) return;
+      busy = true; go.disabled = true; msg.classList.add("hidden");
+      let ok = false, h = "";
+      try { if (TEST_TOOLS_HASH && pw.value) { h = await testHash(pw.value); ok = h === TEST_TOOLS_HASH; } } catch (e) { ok = false; }
+      pw.value = "";
+      if (ok) {
+        store.set("swc-tt", h); DEBUG = true;
+        close(); toast("Test tools are under the buttons.");
+      } else {
+        await new Promise(r => setTimeout(r, 800));
+        msg.textContent = "That didn't open anything."; msg.classList.remove("hidden");
+      }
+      busy = false; go.disabled = false;
+    };
+    document.getElementById("ttForm").addEventListener("submit", tryIt);
+    go.addEventListener("click", tryIt);
+    setTimeout(() => pw.focus(), 50);
+  }
   buildMeters();
   const awayGap = now() - (state.lastTick || now());
   const startEvents = G.tick(state, now());
@@ -1546,6 +1607,5 @@
   }, 1000);
   setInterval(save, 10000);
   setInterval(wander, 5000);
-  setInterval(scheduleHeadsUp, 30 * 60 * 1000);
   window.SWC_STATE = () => state;
 })();

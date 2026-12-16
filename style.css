@@ -630,3 +630,5 @@ html.theme-td .outfit-item.worn { box-shadow: 0 0 0 3px #3f8f6b, 0 6px 14px #6a4
 .act-layer .aprop.spoon { width: 26%; aspect-ratio: 1; left: -8%; top: 41%; font-size: 0; }
 .act-layer .aprop.spoon::before { content: "🥄"; font-size: min(10vw, 52px); line-height: 1; display: block; text-align: center; }
 .act-layer .aprop.bush { width: 84%; aspect-ratio: 3.2; left: 8%; bottom: 0; }
+/* v4.0.2: test tools password box */
+.tt-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 2px solid #d9cbe8; font-size: 1rem; margin: 6px 0 2px; background: #fff; color: #3a2a4a; }

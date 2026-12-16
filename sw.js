@@ -22,7 +22,8 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req).then((res) => {
+    // "no-cache" checks with the server each time (a quick check when nothing changed), so a new version is never held back by the browser's own store
+    (req.mode === "navigate" ? fetch(req) : fetch(req, { cache: "no-cache" })).then((res) => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html")))
@@ -36,6 +37,15 @@ self.addEventListener("periodicsync", (e) => {
   e.waitUntil((async () => {
     const W = self.SWC_WEATHER; if (!W) return;
     const t = Date.now();
+    const cache0 = await caches.open("swc-notes");
+    // If Chrome happens to wake us just before a weather starts, say so (v4.0.2).
+    const soon = W.dayPlan(t).events.find((ev) => ev.start > t && ev.start - t <= 15 * 60 * 1000);
+    if (soon && !(await cache0.match("soon-" + soon.start))) {
+      await cache0.put("soon-" + soon.start, new Response("1"));
+      const body = (W.ICON[soon.type] || "") + " " + (W.NAME[soon.type] || "Weather") + " is coming soon!";
+      await self.registration.showNotification("Skylar's Wonder Creatures", { body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "swc-wx-soon" });
+      return;
+    }
     const rare = W.dayPlan(t).events.find((ev) => ev.rare && ev.end > t);
     if (!rare) return;
     const cache = await caches.open("swc-notes");
