@@ -415,10 +415,11 @@ html.wide #credit { grid-area: credit; }
 .pet.wx-hide .pet-svg { animation: shiverIdle .5s linear infinite; }
 .pet.wx-sway .pet-svg { animation: wiggle 1.6s ease-in-out infinite; }
 .pet.wx-snug .pet-svg { animation: breathe 3s ease-in-out infinite; }
-.pet.wx-sky .pet-svg { animation: lookUp 2.6s ease-in-out infinite; }
+/* v4.0.2: was .wx-sky, which clashed with the sky layer class and pushed the pet off the bottom during rainbow and meteor events */
+.pet.wx-gaze .pet-svg { animation: lookUp 2.6s ease-in-out infinite; }
 .pet.wx-rest .pet-svg { animation: breathe 3.4s ease-in-out infinite; filter: saturate(.8) brightness(.97); }
 .pet.wx-rest .eye { display: none; } .pet.wx-rest .eyec { display: inline; }
-.pet.flip.wx-shiver .pet-svg, .pet.flip.wx-huddle .pet-svg, .pet.flip.wx-droop .pet-svg, .pet.flip.wx-windride .pet-svg, .pet.flip.wx-snowman .pet-svg, .pet.flip.wx-splash .pet-svg, .pet.flip.wx-chase .pet-svg, .pet.flip.wx-hide .pet-svg, .pet.flip.wx-sway .pet-svg, .pet.flip.wx-snug .pet-svg, .pet.flip.wx-sky .pet-svg, .pet.flip.wx-rest .pet-svg { scale: -1 1; }
+.pet.flip.wx-shiver .pet-svg, .pet.flip.wx-huddle .pet-svg, .pet.flip.wx-droop .pet-svg, .pet.flip.wx-windride .pet-svg, .pet.flip.wx-snowman .pet-svg, .pet.flip.wx-splash .pet-svg, .pet.flip.wx-chase .pet-svg, .pet.flip.wx-hide .pet-svg, .pet.flip.wx-sway .pet-svg, .pet.flip.wx-snug .pet-svg, .pet.flip.wx-gaze .pet-svg, .pet.flip.wx-rest .pet-svg { scale: -1 1; }
 .meter.health .bar-fill { background: #e86a9a; }
 .meter.health { grid-column: 1 / -1; }
 

@@ -158,7 +158,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "4.0.1";
+  const VERSION = "4.0.2";
   const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -1019,10 +1019,10 @@
     renderChip(e);
     const pet = $("pet"), prop = $("wxProp");
     const need = live ? W.needs(state) : null;
-    const react = need && !p.asleep && !p.sick ? (need.bad && need.cover.done ? "snug" : need.reaction) : (e && e.rare && live && !p.asleep ? "sky" : "");
+    const react = need && !p.asleep && !p.sick ? (need.bad && need.cover.done ? "snug" : need.reaction) : (e && e.rare && live && !p.asleep ? "gaze" : "");
     const cls = "wx-" + react;
     if (pet.dataset.wx !== cls) {
-      ["wx-huddle", "wx-shiver", "wx-droop", "wx-bask", "wx-splash", "wx-snowman", "wx-windride", "wx-hide", "wx-chase", "wx-sway", "wx-play", "wx-snug", "wx-sky", "wx-rest"].forEach(c => pet.classList.remove(c));
+      ["wx-huddle", "wx-shiver", "wx-droop", "wx-bask", "wx-splash", "wx-snowman", "wx-windride", "wx-hide", "wx-chase", "wx-sway", "wx-play", "wx-snug", "wx-gaze", "wx-rest"].forEach(c => pet.classList.remove(c));
       if (react) pet.classList.add(cls);
       pet.dataset.wx = cls;
     }
