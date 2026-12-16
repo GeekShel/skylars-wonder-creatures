@@ -264,6 +264,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .evo-banner { text-align: center; font-size: 1.3rem; font-weight: 800; }
 .evo-text { text-align: center; }
 .evo-habits { display: inline-block; margin-top: 6px; color: #d8c8ff; font-size: .9rem; }
+/* v4.0.1: evolution words stand out on a dark card in every look */
+.overlay-box.evo .evo-banner { color: #FFE08A; text-shadow: 0 2px 0 #00000066, 0 0 12px #00000055; margin-top: 4px; }
+.overlay-box.evo .evo-text { color: #fff; font-size: 1rem; }
+.overlay-box.evo .evo-habits { display: block; width: fit-content; margin: 8px auto 0; padding: 4px 12px; border-radius: 999px; background: #ffffff1f; color: #EADFFF; font-size: .92rem; font-weight: 600; }
 .fx-flash.big { position: fixed; z-index: 70; background: #fff; animation: flash 1.1s ease-out forwards; }
 
 /* card flying into the book */
@@ -603,6 +607,9 @@ html.theme-td .bar-fill.growth { background: linear-gradient(90deg, #f7c56b, #b0
 html.theme-td .scene { box-shadow: 0 10px 22px #6a4e9a33, 0 3px 0 #cdbbe6, inset 0 0 0 2px #fff; }
 html.theme-td .scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5; border-radius: inherit; background: radial-gradient(ellipse at 50% 35%, transparent 55%, #2a1a4a2e 100%); }
 html.theme-td .overlay-box { background: linear-gradient(#FFFDFB, #F4ECFF); box-shadow: 0 18px 40px #2a1a4a55, inset 0 2px 0 #fff; }
+/* v4.0.1: the dark boxes (evolution, story, cutscenes) stay dark in the 3D look */
+html.theme-td .overlay-box.evo, html.theme-td .overlay-box.story, html.theme-td .overlay-box.cut { background: linear-gradient(#33264d, #1c1430); color: #fff; box-shadow: 0 18px 40px #0008, inset 0 2px 0 #ffffff22; }
+html.theme-td .overlay-box.evo .btn:not(.primary), html.theme-td .overlay-box.story .btn:not(.primary), html.theme-td .overlay-box.cut .btn:not(.primary) { background: linear-gradient(#4a3c68, #2f2446); color: #fff; box-shadow: inset 0 2px 0 #ffffff22, 0 3px 0 #120c1c; }
 html.theme-td .toast { background: linear-gradient(#5a4472, #3a2a4e); box-shadow: 0 8px 18px #2a1a4a55, inset 0 1px 0 #ffffff33; }
 html.theme-td .wx-chip { background: linear-gradient(#ffffffee, #f1e9fbd9); box-shadow: 0 3px 8px #2a1a4a33; }
 html.theme-td .weather.fire i { background: radial-gradient(circle at 35% 35%, #FFE0A0, #FF7A2A); }

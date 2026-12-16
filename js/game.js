@@ -158,7 +158,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "4.0.0";
+  const VERSION = "4.0.1";
   const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -1224,7 +1224,7 @@
 
   // ---- what's new (returning players) ----
   function whatsNew(onDone) {
-    openOverlay(`<h2>What's new in version 4.0.0</h2>
+    openOverlay(`<h2>What's new in version 4</h2>
       <div class="new-badge">New: the plant family</div>
       <ul class="fc-list">
         <li>🌱 A fourth family: <b>plants</b>. Budlet grows into 3 champions and 9 ultimates. Give an egg lots of ☀️ <b>Sunbathe</b> to hatch one. Tapping the egg just makes it wobble.</li>
@@ -1232,6 +1232,7 @@
         <li>🪙 More ways to earn tokens: 1 for each weather you help through, 2 for each new card, 1 each time your pet grows up, and now and then a rare one for good care.</li>
         <li>☂️ Each weather's tokens unlock that weather's items, at 2, 4 and 6 tokens. Items you already have stay yours.</li>
         <li>👕 18 outfits: sunglasses, headphones, backpacks and rain boots, plus knight armour, a magic staff and a star glow for ultimates. Mix pieces on different body spots.</li>
+        <li>⭐ The evolution message is now easier to read, in both looks.</li>
       </ul>
       <div class="btn-row"><button class="btn primary" data-close>Let's go!</button></div>`, onDone);
   }
