@@ -430,7 +430,7 @@
     else if (anim[0]) petAnim(anim[0], a === "groom" || a === "pet" ? 1100 : 1300);
     A.play(anim[1]);
     if (["feedBerry", "feedMeat", "play", "pet", "fetch", "wake"].includes(a)) setTimeout(voice, 400);
-    if (a === "feedBerry") fx("🍓", 1); if (a === "feedMeat") fx("🍖", 1);
+    if (!planned) { if (a === "feedBerry") fx("🍓", 1); if (a === "feedMeat") fx("🍖", 1); }
     if (a === "play") fx("💛", 3);
     if (!planned) { if (a === "pet") fx("💗", 2); if (a === "groom") fx("✨", 4); if (a === "shower") drops(14); if (a === "medicine") fx("✨", 3); }
     if (a === "eggWarm") fx("♨️", 2); if (a === "eggCold") fx("❄️", 3); if (a === "eggSun") fx("☀️", opt && opt.long ? 3 : 2); if (a === "eggTap") fx("💗", 1);
