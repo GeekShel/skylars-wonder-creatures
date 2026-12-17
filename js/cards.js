@@ -118,7 +118,7 @@
     return { key, fx: OPEN[key].fx.concat(FAMILY_FX[P.PETS[id].family]), sounds: OPEN[key].sounds };
   }
 
-  // How to meet each pet, matching the rules in engine.js
+  // How to meet each pet, matching the v4.2 line points in engine.js (each line's four best actions)
   function howTo(id) {
     const p = P.PETS[id];
     if (p.stage === "rookie") {
@@ -127,17 +127,17 @@
     }
     if (p.stage === "champ") {
       const how = {
-        playful: "lots of play, fetch and sweet berries",
-        hearty: "hearty meat meals, a shower when it's grubby and quick clean-ups",
-        gentle: "gentle care: grooming, petting and naps when it's tired"
+        playful: "sweet berries, play, fetch and grooming",
+        hearty: "meat meals, fetch, showers and poop clean-ups",
+        gentle: "sweet berries, petting, grooming and poop clean-ups. Cleaning within 10 minutes counts double"
       }[p.branch];
-      return { path: [p.parent, id], text: `While it's a ${p.parent}, give it ${how}. It grows up at 100 growth points.` };
+      return { path: [p.parent, id], text: `While it's a ${p.parent}, give it mostly ${how}. It grows up at 100 growth points.` };
     }
     const champ = p.parent, rookie = P.PETS[champ].parent;
     const how = {
-      noble: "feed it more sweet berries than meat",
-      rogue: "feed it more meat than berries. Missed care also nudges it this way",
-      mystic: "give it mostly gentle care (grooming, petting and naps) and make no care mistakes"
+      noble: "give it mostly sweet berries, fetch, grooming and showers",
+      rogue: "give it mostly meat meals, play, fetch and poop clean-ups",
+      mystic: "give it mostly sweet berries, petting, grooming and poop clean-ups. Cleaning within 10 minutes counts double"
     }[p.branch];
     return { path: [rookie, champ, id], text: `While it's a ${champ}, ${how}. It grows up at 200 growth points.` };
   }

@@ -162,7 +162,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "4.1.0";
+  const VERSION = "4.2.0";
   const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }
@@ -352,7 +352,7 @@
     else if (p.meters.hygiene < 30) t = `${p.id} could do with a shower.`;
     else if (p.meters.happy < 30) t = `${p.id} looks a bit sad. Let's play!`;
     else if (p.stage === "ult") t = `${p.id} has found its true form. It can stay with you as long as you like. You can start a new egg from ⚙️ Settings.`;
-    else t = ["How you care for it decides who it grows into.", "Berries and meat lead to different forms.", "Gentle care, like petting and grooming, counts too.", `${p.id} is doing well!`][Math.floor(Math.random() * 4)];
+    else t = ["How you care for it decides who it grows into.", "Every kind of care nudges it towards a different form.", "Cleaning up poop quickly counts extra for some forms.", `${p.id} is doing well!`][Math.floor(Math.random() * 4)];
     $("skylarText").textContent = t;
   }
   let toastTimer = null;

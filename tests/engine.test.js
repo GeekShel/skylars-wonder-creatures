@@ -16,10 +16,19 @@ function hatchWith(action, opt) {
   return { s, t, ev };
 }
 
-// Care driver: style = playful | hearty | gentle; food = berry | meat | mixed
+// Care driver (v4.2): each care style uses its line's own four actions, as Hershel tuned them.
+// Everyone cleans poop straight away and naps when tired, like a real player.
+const PLANS = {
+  playful: { food: "feedBerry", acts: ["play", "fetchGood", "groom"] },
+  hearty: { food: "feedMeat", acts: ["fetchGood", "shower"] },
+  gentle: { food: "feedBerry", acts: ["pet", "groom"] },
+  noble: { food: "feedBerry", acts: ["fetchGood", "groom", "shower"] },
+  rogue: { food: "feedMeat", acts: ["play", "fetchGood"] },
+  mystic: { food: "feedBerry", acts: ["pet", "groom"] }
+};
 function raise(s, t, style, food, untilStage) {
-  let i = 0, feedN = 0;
-  const styleActs = { playful: ["play", "fetchGood"], hearty: ["shower", "play"], gentle: ["groom", "pet"] }[style];
+  let i = 0;
+  const plan = PLANS[style];
   for (let n = 0; n < 4000 && s.pet.stage !== untilStage && s.pet.stage !== "gone"; n++) {
     t += 30 * 1000;
     const p = s.pet, m = p.meters;
@@ -28,13 +37,10 @@ function raise(s, t, style, food, untilStage) {
     if (p.sick) a = "medicine";
     else if (p.poops.length) a = "clean";
     else if (m.energy < 25) a = "sleep";
-    else if (style === "hearty" && m.hunger < 90) a = "feedMeat";
-    else if (m.hunger < 60) { a = food === "berry" ? "feedBerry" : food === "meat" ? "feedMeat" : (feedN++ % 2 ? "feedBerry" : "feedMeat"); }
-    else if (m.hygiene < 30) a = "shower";
-    else if (style === "hearty" && m.hygiene < 50) a = "shower";
-    else if (style === "hearty") { if (i++ % 2) a = "play"; else { G.tick(s, t); continue; } }
-    else { a = styleActs[i++ % 2]; }
+    else if (m.hunger < 60) a = plan.food;
+    else a = plan.acts[i++ % plan.acts.length];
     if (a === "fetchGood") { a = "fetch"; opt = { good: true }; }
+    if (a === "shower" && m.hygiene >= 90) { G.tick(s, t); continue; }
     G.act(s, a, opt, t);
   }
   return t;
@@ -73,9 +79,9 @@ test("egg does not hatch before a minute", () => {
 test("hatch event comes before its card", () => { const { ev } = hatchWith("eggWarm", {}); assert.deepStrictEqual(ev.map(e => e.type).filter(k => k !== "bonus"), ["hatch", "card"]); });
 
 const expected = {};
-for (const fam of ["fire", "ice", "spark"]) for (const c of P.PETS[P.ROOKIE_OF[fam]].children) expected[fam + ":" + P.PETS[c].branch] = c;
-const eggFor = { fire: ["eggWarm", { long: true }], ice: ["eggCold", { long: true }], spark: ["eggShake", { hard: true }] };
-for (const fam of ["fire", "ice", "spark"]) for (const style of ["playful", "hearty", "gentle"]) {
+for (const fam of ["fire", "ice", "spark", "leaf"]) for (const c of P.PETS[P.ROOKIE_OF[fam]].children) expected[fam + ":" + P.PETS[c].branch] = c;
+const eggFor = { fire: ["eggWarm", { long: true }], ice: ["eggCold", { long: true }], spark: ["eggShake", { hard: true }], leaf: ["eggSun", { long: true }] };
+for (const fam of ["fire", "ice", "spark", "leaf"]) for (const style of ["playful", "hearty", "gentle"]) {
   test(`${fam} rookie raised ${style} becomes ${expected[fam + ":" + style]}`, () => {
     let { s, t } = hatchWith(...eggFor[fam]);
     const food = style === "playful" ? "berry" : style === "hearty" ? "meat" : "mixed";
@@ -86,29 +92,61 @@ for (const fam of ["fire", "ice", "spark"]) for (const style of ["playful", "hea
   });
 }
 // all 27 ultimates
-for (const fam of ["fire", "ice", "spark"]) for (const cstyle of ["playful", "hearty", "gentle"]) for (const ubr of ["noble", "rogue", "mystic"]) {
+for (const fam of ["fire", "ice", "spark", "leaf"]) for (const cstyle of ["playful", "hearty", "gentle"]) for (const ubr of ["noble", "rogue", "mystic"]) {
   const champ = expected[fam + ":" + cstyle];
   const ult = P.PETS[champ].children.find(c => P.PETS[c].branch === ubr);
   test(`${champ} raised ${ubr} becomes ${ult}`, () => {
     let { s, t } = hatchWith(...eggFor[fam]);
     t = raise(s, t, cstyle, cstyle === "playful" ? "berry" : cstyle === "hearty" ? "meat" : "mixed", "champ");
     const t0 = t;
-    const plan = { noble: ["playful", "berry"], rogue: ["hearty", "meat"], mystic: ["gentle", "mixed"] }[ubr];
-    t = raise(s, t, plan[0], plan[1], "ult");
+    t = raise(s, t, ubr, null, "ult");
     assert.strictEqual(s.pet.id, ult);
     assert.ok(s.collection[ult] && s.collection[champ]);
     const mins = (t - t0) / MIN;
     times.push(["champ", ubr, mins]); assert.ok(mins > 15 && mins < 120, "took " + mins + " minutes");
   });
 }
-test("rogue wins with care mistakes even on berries", () => {
-  const p = { champ: { berries: 5, meat: 4, mistakes: 4, playCare: 5, heartyCare: 2, gentleCare: 1 } };
-  assert.strictEqual(G.pickUltimate(p), "rogue");
+test("v4.2 line points: each action adds Hershel's tuned points", () => {
+  const L = G.LINES;
+  assert.deepStrictEqual(L.champ.berries, { gentle: 3, playful: 4, hearty: 1 });
+  assert.deepStrictEqual(L.champ.poop, { gentle: 3, playful: 2, hearty: 4 });
+  assert.deepStrictEqual(L.ult.fetch, { noble: 4, rogue: 4, mystic: 1 });
+  assert.deepStrictEqual(L.ult.shower, { noble: 3, rogue: 1, mystic: 1 });
+  let { s, t } = hatchWith("eggWarm", {});
+  s.pet.meters.hunger = 40; G.act(s, "feedBerry", {}, t += 1000);
+  assert.deepStrictEqual(s.pet.style, { playful: 4, hearty: 1, gentle: 3 });
+  s.pet.poops = [{ at: t, late: false }]; G.act(s, "clean", {}, t += 1000);
+  assert.deepStrictEqual(s.pet.style, { playful: 6, hearty: 5, gentle: 9 }, "quick clean: gentle doubled");
+  s.pet.poops = [{ at: t - 20 * MIN, late: false }]; G.act(s, "clean", {}, t += 1000);
+  assert.deepStrictEqual(s.pet.style, { playful: 8, hearty: 9, gentle: 12 }, "late clean: not doubled");
+  s.pet.meters.energy = 30; G.act(s, "sleep", {}, t += 1000);
+  assert.deepStrictEqual(s.pet.style, { playful: 8, hearty: 9, gentle: 12 }, "sleep gives no line points");
 });
-test("ties: champion tie goes gentle, ultimate tie goes noble", () => {
-  assert.strictEqual(G.pickChampion({ style: { playful: 4, hearty: 4, gentle: 4 } }), "gentle");
-  assert.strictEqual(G.pickUltimate({ champ: { berries: 0, meat: 0, mistakes: 0, playCare: 0, heartyCare: 0, gentleCare: 0 } }), "mystic");
-  assert.strictEqual(G.pickUltimate({ champ: { berries: 2, meat: 1, mistakes: 0, playCare: 3, heartyCare: 0, gentleCare: 3 } }), "noble");
+test("v4.2 sleep growth 2/4/6 by energy; medicine gives none", () => {
+  for (const [e, want] of [[70, 2], [45, 4], [25, 4], [10, 6]]) {
+    let { s, t } = hatchWith("eggWarm", {});
+    for (const m of G.METERS) s.pet.meters[m] = 80;
+    s.pet.meters.energy = e; const g0 = s.pet.growth;
+    const r = G.act(s, "sleep", {}, t += 1000);
+    assert.ok(r.ok); assert.strictEqual(s.pet.growth - g0, want, "energy " + e);
+  }
+});
+test("v4.2 mistakes don't decide the ultimate; ties are random", () => {
+  assert.strictEqual(G.pickUltimate({ ultPts: { noble: 9, rogue: 3, mystic: 2 }, champ: { mistakes: 5 } }), "noble");
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(G.pickChampion({ style: { playful: 4, hearty: 4, gentle: 4 } }));
+  assert.strictEqual(seen.size, 3, "champion tie picks all three");
+  const two = new Set();
+  for (let i = 0; i < 200; i++) two.add(G.pickUltimate({ ultPts: { noble: 5, rogue: 5, mystic: 1 }, champ: { mistakes: 0 } }));
+  assert.deepStrictEqual([...two].sort(), ["noble", "rogue"]);
+});
+test("v4.2 old champion saves carry over with line points from food eaten", () => {
+  const t = Date.now(); const s = G.newGame(t);
+  Object.assign(s.pet, { stage: "champ", id: "Cocoa", family: "fire", champ: { berries: 1, meat: 4, mistakes: 2, playCare: 0, heartyCare: 3, gentleCare: 0 } });
+  delete s.pet.ultPts;
+  const s2 = G.load(JSON.stringify(s), t);
+  assert.deepStrictEqual(s2.pet.ultPts, { noble: 8, rogue: 13, mystic: 7 });
+  assert.strictEqual(s2.pet.id, "Cocoa");
 });
 test("spam guard gives fewer points for the same action", () => {
   let { s, t } = hatchWith("eggWarm", {});

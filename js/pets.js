@@ -137,11 +137,11 @@
       return { fire: "Hatches from an egg given warm baths", ice: "Hatches from an egg given cold baths", spark: "Hatches from an egg that was shaken a lot", leaf: "Hatches from an egg given lots of sunbathing" }[p.family];
     }
     if (p.stage === "champ") {
-      const how = { playful: "loves play, fetch and berries", hearty: "loves meat meals and being kept clean", gentle: "needs gentle care: petting, grooming and naps" }[p.branch];
+      const how = { playful: "loves berries, play, fetch and grooming", hearty: "loves meat, fetch, showers and poop clean-ups", gentle: "loves berries, petting, grooming and quick poop clean-ups" }[p.branch];
       return `Grows from ${p.parent}. It ${how}`;
     }
-    const how = { noble: "fed more berries than meat", rogue: "fed more meat than berries", mystic: "raised with lots of gentle care and no mistakes" }[p.branch];
-    return `Grows from ${p.parent} ${how}`;
+    const how = { noble: "given berries, fetch, grooming and showers", rogue: "given meat, play, fetch and poop clean-ups", mystic: "given berries, petting, grooming and quick poop clean-ups" }[p.branch];
+    return `Grows from ${p.parent} when it's ${how}`;
   }
 
   // ---------- Drawing (port of the agreed v3 drawing code) ----------
