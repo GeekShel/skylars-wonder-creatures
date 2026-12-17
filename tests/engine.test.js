@@ -106,21 +106,32 @@ for (const fam of ["fire", "ice", "spark", "leaf"]) for (const cstyle of ["playf
     times.push(["champ", ubr, mins]); assert.ok(mins > 15 && mins < 120, "took " + mins + " minutes");
   });
 }
-test("v4.2 line points: each action adds Hershel's tuned points", () => {
+test("v4.3 line points: each action adds Hershel's chosen points", () => {
   const L = G.LINES;
-  assert.deepStrictEqual(L.champ.berries, { gentle: 3, playful: 4, hearty: 1 });
-  assert.deepStrictEqual(L.champ.poop, { gentle: 3, playful: 2, hearty: 4 });
-  assert.deepStrictEqual(L.ult.fetch, { noble: 4, rogue: 4, mystic: 1 });
+  assert.deepStrictEqual(L.champ.berries, { gentle: 3, playful: 5, hearty: 2 });
+  assert.deepStrictEqual(L.champ.poop, { gentle: 4, playful: 4, hearty: 4 });
+  assert.deepStrictEqual(L.ult.fetch, { noble: 3, rogue: 3, mystic: 1 });
   assert.deepStrictEqual(L.ult.shower, { noble: 3, rogue: 1, mystic: 1 });
   let { s, t } = hatchWith("eggWarm", {});
   s.pet.meters.hunger = 40; G.act(s, "feedBerry", {}, t += 1000);
-  assert.deepStrictEqual(s.pet.style, { playful: 4, hearty: 1, gentle: 3 });
+  assert.deepStrictEqual(s.pet.style, { playful: 5, hearty: 2, gentle: 3 });
   s.pet.poops = [{ at: t, late: false }]; G.act(s, "clean", {}, t += 1000);
-  assert.deepStrictEqual(s.pet.style, { playful: 6, hearty: 5, gentle: 9 }, "quick clean: gentle doubled");
+  assert.deepStrictEqual(s.pet.style, { playful: 9, hearty: 6, gentle: 11 }, "quick clean: gentle doubled");
   s.pet.poops = [{ at: t - 20 * MIN, late: false }]; G.act(s, "clean", {}, t += 1000);
-  assert.deepStrictEqual(s.pet.style, { playful: 8, hearty: 9, gentle: 12 }, "late clean: not doubled");
+  assert.deepStrictEqual(s.pet.style, { playful: 13, hearty: 10, gentle: 15 }, "late clean: not doubled");
   s.pet.meters.energy = 30; G.act(s, "sleep", {}, t += 1000);
-  assert.deepStrictEqual(s.pet.style, { playful: 8, hearty: 9, gentle: 12 }, "sleep gives no line points");
+  assert.deepStrictEqual(s.pet.style, { playful: 13, hearty: 10, gentle: 15 }, "sleep gives no line points");
+});
+test("v4.3 line rules: every action gives each line 1+, own 4 actions score highest", () => {
+  const C = { champ: { gentle: ["berries", "pet", "groom", "poop"], playful: ["berries", "play", "fetch", "groom"], hearty: ["meat", "fetch", "shower", "poop"] },
+    ult: { noble: ["berries", "fetch", "groom", "shower"], rogue: ["meat", "play", "fetch", "poop"], mystic: ["berries", "pet", "groom", "poop"] } };
+  const acts = ["berries", "meat", "play", "fetch", "pet", "groom", "shower", "poop"];
+  for (const step of ["champ", "ult"]) for (const line in C[step]) {
+    for (const a of acts) assert.ok(G.LINES[step][a][line] >= 1, step + " " + a + " " + line);
+    const own = Math.min(...C[step][line].map(a => G.LINES[step][a][line]));
+    const other = Math.max(...acts.filter(a => !C[step][line].includes(a)).map(a => G.LINES[step][a][line]));
+    assert.ok(own > other, step + " " + line);
+  }
 });
 test("v4.2 sleep growth 2/4/6 by energy; medicine gives none", () => {
   for (const [e, want] of [[70, 2], [45, 4], [25, 4], [10, 6]]) {
@@ -145,7 +156,7 @@ test("v4.2 old champion saves carry over with line points from food eaten", () =
   Object.assign(s.pet, { stage: "champ", id: "Cocoa", family: "fire", champ: { berries: 1, meat: 4, mistakes: 2, playCare: 0, heartyCare: 3, gentleCare: 0 } });
   delete s.pet.ultPts;
   const s2 = G.load(JSON.stringify(s), t);
-  assert.deepStrictEqual(s2.pet.ultPts, { noble: 8, rogue: 13, mystic: 7 });
+  assert.deepStrictEqual(s2.pet.ultPts, { noble: 12, rogue: 9, mystic: 7 });
   assert.strictEqual(s2.pet.id, "Cocoa");
 });
 test("spam guard gives fewer points for the same action", () => {

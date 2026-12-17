@@ -162,7 +162,7 @@
     { g: "sleep", icon: "🌙", label: "Sleep", single: "sleep" },
     { g: "medicine", icon: "💊", label: "Medicine", single: "medicine" }
   ];
-  const VERSION = "4.2.0";
+  const VERSION = "4.3.0";
   const ACTIONS_EGG = [["eggSun", "☀️", "Sunbathe"], ["eggShake", "💫", "Shake"], ["eggWarm", "♨️", "Warm bath"], ["eggCold", "❄️", "Cool bath"]];
 
   function stars(stage) { return { rookie: "★", champ: "★★", ult: "★★★" }[stage] || ""; }

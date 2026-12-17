@@ -122,16 +122,16 @@
   // "poopq" is a poop cleaned within 10 minutes; it counts double for gentle and mystic only.
   const LINES = {
     champ: {
-      berries: { gentle: 3, playful: 4, hearty: 1 }, meat: { gentle: 1, playful: 1, hearty: 3 },
-      play: { gentle: 1, playful: 3, hearty: 1 }, fetch: { gentle: 1, playful: 4, hearty: 3 },
-      pet: { gentle: 3, playful: 1, hearty: 1 }, groom: { gentle: 3, playful: 3, hearty: 1 },
-      shower: { gentle: 1, playful: 2, hearty: 4 }, poop: { gentle: 3, playful: 2, hearty: 4 },
-      poopq: { gentle: 3, playful: 2, hearty: 4 }
+      berries: { gentle: 3, playful: 5, hearty: 2 }, meat: { gentle: 1, playful: 3, hearty: 5 },
+      play: { gentle: 2, playful: 5, hearty: 3 }, fetch: { gentle: 1, playful: 5, hearty: 8 },
+      pet: { gentle: 5, playful: 2, hearty: 2 }, groom: { gentle: 8, playful: 5, hearty: 3 },
+      shower: { gentle: 2, playful: 3, hearty: 4 }, poop: { gentle: 4, playful: 4, hearty: 4 },
+      poopq: { gentle: 4, playful: 4, hearty: 4 }
     },
     ult: {
-      berries: { noble: 4, rogue: 1, mystic: 3 }, meat: { noble: 1, rogue: 3, mystic: 1 },
-      play: { noble: 1, rogue: 2, mystic: 1 }, fetch: { noble: 4, rogue: 4, mystic: 1 },
-      pet: { noble: 1, rogue: 1, mystic: 3 }, groom: { noble: 3, rogue: 1, mystic: 3 },
+      berries: { noble: 4, rogue: 1, mystic: 3 }, meat: { noble: 2, rogue: 2, mystic: 1 },
+      play: { noble: 1, rogue: 4, mystic: 1 }, fetch: { noble: 3, rogue: 3, mystic: 1 },
+      pet: { noble: 1, rogue: 1, mystic: 4 }, groom: { noble: 3, rogue: 1, mystic: 2 },
       shower: { noble: 3, rogue: 1, mystic: 1 }, poop: { noble: 1, rogue: 3, mystic: 2 },
       poopq: { noble: 1, rogue: 3, mystic: 2 }
     },
